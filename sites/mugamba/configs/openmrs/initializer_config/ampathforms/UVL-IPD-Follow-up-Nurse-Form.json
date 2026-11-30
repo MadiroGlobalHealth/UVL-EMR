@@ -93,7 +93,14 @@
                     "rendering": "number",
                     "concept": "6d0b8551-feb8-4d57-892a-d75398181b3f",
                     "disallowDecimals": true
-                  }
+                  },
+                  "validators": [
+                    {
+                      "type": "js_expression",
+                      "warnsWhenExpression": "!isEmpty(myValue) && (myValue < 90 || myValue >= 140)",
+                      "message": "Systolique hors de la normale (90–139 mmHg) / Systolic outside the normal range (90–139 mmHg)"
+                    }
+                  ]
                 },
                 {
                   "label": "Diastolic (mmHg)",
@@ -103,7 +110,14 @@
                     "rendering": "number",
                     "concept": "c46fcfdd-a785-4416-80bc-2d9e2edf5a45",
                     "disallowDecimals": true
-                  }
+                  },
+                  "validators": [
+                    {
+                      "type": "js_expression",
+                      "warnsWhenExpression": "!isEmpty(myValue) && (myValue < 60 || myValue >= 90)",
+                      "message": "Diastolique hors de la normale (60–89 mmHg) / Diastolic outside the normal range (60–89 mmHg)"
+                    }
+                  ]
                 }
               ]
             },
@@ -124,7 +138,14 @@
                     "rendering": "number",
                     "concept": "6d0b8551-feb8-4d57-892a-d75398181b3f",
                     "disallowDecimals": true
-                  }
+                  },
+                  "validators": [
+                    {
+                      "type": "js_expression",
+                      "warnsWhenExpression": "!isEmpty(myValue) && (myValue < 90 || myValue >= 140)",
+                      "message": "Systolique hors de la normale (90–139 mmHg) / Systolic outside the normal range (90–139 mmHg)"
+                    }
+                  ]
                 },
                 {
                   "label": "Diastolic (mmHg)",
@@ -134,7 +155,14 @@
                     "rendering": "number",
                     "concept": "c46fcfdd-a785-4416-80bc-2d9e2edf5a45",
                     "disallowDecimals": true
-                  }
+                  },
+                  "validators": [
+                    {
+                      "type": "js_expression",
+                      "warnsWhenExpression": "!isEmpty(myValue) && (myValue < 60 || myValue >= 90)",
+                      "message": "Diastolique hors de la normale (60–89 mmHg) / Diastolic outside the normal range (60–89 mmHg)"
+                    }
+                  ]
                 }
               ]
             },
@@ -147,6 +175,28 @@
                 "concept": "b39db318-d563-4114-bec0-31ad3d254b24",
                 "disallowDecimals": true
               },
+              "validators": [
+                {
+                  "type": "js_expression",
+                  "warnsWhenExpression": "!isEmpty(myValue) && age < 1 && (myValue < 30 || myValue > 60)",
+                  "message": "Fréquence respiratoire hors de la normale pour l'âge (moins de 1 an : 30–60 /min) / Respiratory rate outside the normal range for the age (under 1 year: 30–60 /min)"
+                },
+                {
+                  "type": "js_expression",
+                  "warnsWhenExpression": "!isEmpty(myValue) && age >= 1 && age < 5 && (myValue < 20 || myValue > 40)",
+                  "message": "Fréquence respiratoire hors de la normale pour l'âge (1 à 4 ans : 20–40 /min) / Respiratory rate outside the normal range for the age (1 to 4 years: 20–40 /min)"
+                },
+                {
+                  "type": "js_expression",
+                  "warnsWhenExpression": "!isEmpty(myValue) && age >= 5 && age < 12 && (myValue < 18 || myValue > 30)",
+                  "message": "Fréquence respiratoire hors de la normale pour l'âge (5 à 11 ans : 18–30 /min) / Respiratory rate outside the normal range for the age (5 to 11 years: 18–30 /min)"
+                },
+                {
+                  "type": "js_expression",
+                  "warnsWhenExpression": "!isEmpty(myValue) && !(age < 12) && (myValue < 12 || myValue > 20)",
+                  "message": "Fréquence respiratoire hors de la normale (12 ans et plus : 12–20 /min) / Respiratory rate outside the normal range (12 years and over: 12–20 /min)"
+                }
+              ],
               "questionInfo": "Normal: 16–20"
             },
             {
@@ -158,6 +208,13 @@
                 "concept": "46091095-b138-465e-9a7d-17a243932812",
                 "disallowDecimals": true
               },
+              "validators": [
+                {
+                  "type": "js_expression",
+                  "warnsWhenExpression": "!isEmpty(myValue) && myValue < 92",
+                  "message": "SpO2 en dessous de la normale (≥ 92 %) / SpO2 below the normal range (≥ 92 %)"
+                }
+              ],
               "questionInfo": "Normal: > 97"
             },
             {
