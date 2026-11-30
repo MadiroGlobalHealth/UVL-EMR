@@ -35,7 +35,7 @@
             <xsl:when test="$n='UVL 24-Hour Surveillance Form'">Surveillance des 24 heures</xsl:when>
             <xsl:when test="$n='UVL ANC Consultation Form'">Consultation prénatale (CPN)</xsl:when>
             <xsl:when test="$n='UVL Admission Note Form'">Fiche d'admission en hospitalisation</xsl:when>
-            <xsl:when test="$n='UVL Anaesthesia Monitoring Form'">Surveillance pendant l'anesthésie (12 mesures, ancien)</xsl:when>
+            <xsl:when test="$n='UVL Anaesthesia Monitoring Form'">Surveillance pendant l'anesthésie</xsl:when>
             <xsl:when test="$n='UVL Anaesthesia Reading Form'">Mesure d'anesthésie (une à la fois)</xsl:when>
             <xsl:when test="$n='UVL Anaesthesia Report Form'">Rapport d'anesthésie</xsl:when>
             <xsl:when test="$n='UVL Childbirth Record Form'">Dossier d'accouchement</xsl:when>
