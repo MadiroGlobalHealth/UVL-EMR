@@ -1,0 +1,244 @@
+dashboard_title: Objectifs mensuels
+description: null
+css: null
+slug: objectifs-mensuels
+certified_by: null
+certification_details: null
+published: true
+uuid: 0c88d86d-5f4b-4426-94ad-6171d0be52ae
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+    - GRID_ID
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    children:
+    - ROW-obj-0
+    - ROW-obj-1
+    - ROW-obj-2
+    - ROW-obj-3
+    parents:
+    - ROOT_ID
+  HEADER_ID:
+    id: HEADER_ID
+    type: HEADER
+    meta:
+      text: Objectifs mensuels
+  ROW-obj-0:
+    type: ROW
+    id: ROW-obj-0
+    children:
+    - MARKDOWN-obj-0
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-obj-0:
+    type: MARKDOWN
+    id: MARKDOWN-obj-0
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-obj-0
+    meta:
+      width: 12
+      height: 42
+      code: "### Objectifs mensuels d'utilisation de l'EMR\nChaque ligne compare la\
+        \ valeur mesur\xE9e dans l'EMR \xE0 la cible. Choisissez le **Mois** (par\
+        \ d\xE9faut le dernier) et, si besoin, une **Semaine** (semaine ISO, du lundi\
+        \ au dimanche). Le mois et la semaine en cours sont partiels.\n\n- Les p\xE9\
+        riodes sont dat\xE9es par **la date des soins**: une saisie tardive compte\
+        \ dans la semaine des soins, et les chiffres d'une p\xE9riode pass\xE9e peuvent\
+        \ encore monter.\n- **Taux**: VALEUR = num\xE9rateur / d\xE9nominateur en\
+        \ %, \xC9CART = VALEUR \u2212 CIBLE (points). **Nombre**: pas de d\xE9nominateur\
+        \ dans l'EMR, la cible ne s'applique pas directement.\n- **Pharmacie**: lignes\
+        \ de m\xE9dicaments prescrites et dispens\xE9es dans l'EMR (stock). **Laboratoire**:\
+        \ un r\xE9sultat saisi pour l'examen demand\xE9. **Hospitalisation**: admissions\
+        \ / demandes d'admission. **Saisie le jour m\xEAme**: rencontres dont la premi\xE8\
+        re donn\xE9e a \xE9t\xE9 saisie le jour des soins. **Comptes actifs**: prestataires\
+        \ non retir\xE9s.\n- **Non mesur\xE9**: Radiologie (aucun r\xE9sultat d'imagerie\
+        \ n'est enregistr\xE9 dans l'EMR; le nombre de demandes est donn\xE9 pour\
+        \ information) et Qualit\xE9 des donn\xE9es (les champs obligatoires sont\
+        \ impos\xE9s par les formulaires).\n- Agr\xE9gats seulement; patients de test\
+        \ exclus."
+  ROW-obj-1:
+    type: ROW
+    id: ROW-obj-1
+    children:
+    - CHART-obj-78
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-obj-78:
+    type: CHART
+    id: CHART-obj-78
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-obj-1
+    meta:
+      chartId: 78
+      uuid: 4b28a114-af64-4d12-9a10-f528d769e4ad
+      sliceName: "Objectifs mensuels \u2013 r\xE9sultats du mois"
+      width: 12
+      height: 100
+  ROW-obj-2:
+    type: ROW
+    id: ROW-obj-2
+    children:
+    - CHART-obj-80
+    - CHART-obj-81
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-obj-80:
+    type: CHART
+    id: CHART-obj-80
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-obj-2
+    meta:
+      chartId: 80
+      uuid: fc8be1f7-d3eb-4d7a-8609-870944824ded
+      sliceName: "Objectifs mensuels \u2013 tendance hebdomadaire des taux (%)"
+      width: 6
+      height: 60
+  CHART-obj-81:
+    type: CHART
+    id: CHART-obj-81
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-obj-2
+    meta:
+      chartId: 81
+      uuid: 4bf6465d-1e71-42c2-bd52-5dc70f15fd70
+      sliceName: "Objectifs mensuels \u2013 nombres par semaine"
+      width: 6
+      height: 60
+  ROW-obj-3:
+    type: ROW
+    id: ROW-obj-3
+    children:
+    - CHART-obj-79
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-obj-79:
+    type: CHART
+    id: CHART-obj-79
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-obj-3
+    meta:
+      chartId: 79
+      uuid: e0c1bb0d-5c84-4d18-97dd-c85bfc60bc14
+      sliceName: "Objectifs mensuels \u2013 r\xE9sultats par semaine (ISO)"
+      width: 12
+      height: 90
+metadata:
+  native_filter_configuration:
+  - id: NATIVE_FILTER-obj-mois
+    name: Mois
+    filterType: filter_select
+    type: NATIVE_FILTER
+    description: Mois des soins (AAAA-MM)
+    targets:
+    - column:
+        name: MOIS
+      datasetUuid: af020383-40b2-4e59-957e-a884b027012f
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 80
+      - 81
+    controlValues:
+      enableEmptyFilter: true
+      defaultToFirstItem: true
+      multiSelect: false
+      searchAllOptions: false
+      inverseSelection: false
+      sortAscending: false
+    chartsInScope:
+    - 78
+    - 79
+    tabsInScope: []
+    requiredFirst: true
+  - id: NATIVE_FILTER-obj-semaine
+    name: Semaine
+    filterType: filter_select
+    type: NATIVE_FILTER
+    description: "Semaine ISO (lundi\u2013dimanche) du mois choisi"
+    targets:
+    - column:
+        name: SEMAINE
+      datasetUuid: af020383-40b2-4e59-957e-a884b027012f
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds:
+    - NATIVE_FILTER-obj-mois
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 78
+      - 80
+      - 81
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+      sortAscending: false
+    chartsInScope:
+    - 79
+    tabsInScope: []
+    adhoc_filters:
+    - expressionType: SIMPLE
+      subject: GRAIN
+      operator: ==
+      operatorId: EQUALS
+      comparator: Semaine
+      clause: WHERE
+      isExtra: false
+      isNew: false
+      filterOptionName: filter_semaine_grain
+    time_range: No filter
+  chart_configuration: {}
+  color_scheme: ''
+  refresh_frequency: 0
+  expanded_slices: {}
+  label_colors: {}
+  timed_refresh_immune_slices: []
+  cross_filters_enabled: false
+  default_filters: '{}'
+  shared_label_colors: {}
+  color_scheme_domain: []
+version: 1.0.0

@@ -1,0 +1,62 @@
+slice_name: "Objectifs mensuels \u2013 r\xE9sultats du mois"
+description: "Une ligne par objectif et par mois. VALEUR en % (taux) ou en nombre;\
+  \ \xC9CART = VALEUR \u2212 CIBLE en points."
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 59__table
+  viz_type: table
+  query_mode: raw
+  all_columns:
+  - PERIODE
+  - SERVICE
+  - MESURE
+  - RESULTAT
+  - VALEUR
+  - CIBLE
+  - ECART
+  - STATUT
+  order_by_cols:
+  - '["DEBUT", false]'
+  - '["ORDRE", true]'
+  adhoc_filters:
+  - clause: WHERE
+    subject: DEBUT
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+    filterOptionName: filter_time_debut
+  - clause: WHERE
+    subject: GRAIN
+    operator: ==
+    operatorId: EQUALS
+    comparator: Mois
+    expressionType: SIMPLE
+    isExtra: false
+    isNew: false
+    filterOptionName: filter_grain_Mois
+  row_limit: 1000
+  server_page_length: 50
+  server_pagination: false
+  include_search: false
+  show_cell_bars: false
+  order_desc: true
+  table_timestamp_format: smart_date
+  allow_render_html: false
+  column_config:
+    VALEUR:
+      d3NumberFormat: ',.1~f'
+    ECART:
+      d3NumberFormat: +,.1~f
+    CIBLE:
+      d3NumberFormat: ',d'
+  conditional_formatting: []
+  extra_form_data: {}
+  dashboards:
+  - 8
+query_context: null
+cache_timeout: null
+uuid: 4b28a114-af64-4d12-9a10-f528d769e4ad
+version: 1.0.0
+dataset_uuid: af020383-40b2-4e59-957e-a884b027012f

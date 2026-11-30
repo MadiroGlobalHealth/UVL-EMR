@@ -1,0 +1,360 @@
+table_name: Objectifs mensuels (UVL)
+main_dttm_col: DEBUT
+description: "UVL-EMR \xB7 Objectifs mensuels d'utilisation (#987): une ligne par\
+  \ p\xE9riode (mois et semaine ISO) et par objectif: num\xE9rateur, d\xE9nominateur,\
+  \ valeur, cible, \xE9cart. Agr\xE9gats seulement, aucune donn\xE9e patient. P\xE9\
+  riodes dat\xE9es par la date des soins; les saisies tardives comptent dans la semaine\
+  \ des soins. Radiologie et qualit\xE9 des donn\xE9es: non mesur\xE9es."
+default_endpoint: null
+offset: 0
+cache_timeout: null
+schema: public
+sql: "-- Objectifs mensuels d'utilisation (#987): one row per period (month and ISO\
+  \ week) and per target.\n-- Aggregates only: no patient-level row leaves this query.\
+  \ Periods are dated by the date of care\n-- (visit start, encounter date, order\
+  \ activation, patient creation), so back-entered records land in\n-- the week they\
+  \ describe. Test patients (SYNTH-/E2E/QA/TEST/DEMO) and the \xAB Locations test\
+  \ \xBB location\n-- are excluded.\nWITH pt AS (\n    SELECT p.patient_uuid, p.date_created\n\
+  \    FROM patients p\n    WHERE COALESCE(p.person_voided, false) = false\n     \
+  \ AND NOT (COALESCE(p.family_name, '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)'\n       \
+  \     OR COALESCE(p.given_name,  '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)')\n),\nvis AS\
+  \ (\n    SELECT v.visit_uuid, v.date_started AS d, v.creator_uuid\n    FROM visits\
+  \ v\n    JOIN pt ON pt.patient_uuid = v.patient_uuid\n    WHERE COALESCE(v.visit_voided,\
+  \ false) = false\n      AND v.location_uuid IS DISTINCT FROM '450be362-59a7-4ccd-964d-ebd930a8b30f'\n\
+  ),\nenc AS (\n    SELECT e.encounter_uuid, e.visit_uuid, e.encounter_type_uuid AS\
+  \ t, e.encounter_datetime AS d, e.creator_uuid\n    FROM encounters e\n    JOIN\
+  \ pt ON pt.patient_uuid = e.patient_uuid\n    WHERE COALESCE(e.encounter_voided,\
+  \ false) = false\n      AND e.location_uuid IS DISTINCT FROM '450be362-59a7-4ccd-964d-ebd930a8b30f'\n\
+  ),\nvis_flags AS (   -- Vitals 67a71486-..., Outpatient Consultation 0ff55309-...\n\
+  \    SELECT enc.visit_uuid,\n           BOOL_OR(enc.t = '67a71486-1a54-468f-ac3e-7091a9a79584')\
+  \ AS vitals,\n           BOOL_OR(enc.t = '0ff55309-1897-476b-a647-c7c180b102c8')\
+  \ AS consult\n    FROM enc\n    GROUP BY enc.visit_uuid\n),\nord AS (\n    SELECT\
+  \ o.order_id, o.encounter_uuid, o.concept_uuid, o.order_type_name AS ot,\n     \
+  \      o.date_activated AS d, o.creator_uuid\n    FROM orders o\n    JOIN pt ON\
+  \ pt.patient_uuid = o.patient_uuid\n    WHERE COALESCE(o.voided, false) = false\n\
+  \      AND COALESCE(o.encounter_voided, false) = false\n      AND o.order_action\
+  \ = 'NEW'\n),\nlab_res AS (   -- a result = an obs on the test's concept (or its\
+  \ panel) in the order's encounter\n    SELECT DISTINCT ob.encounter_uuid, x.c\n\
+  \    FROM observations ob\n    CROSS JOIN LATERAL (VALUES (ob.question_uuid), (ob.obs_group_concept_uuid))\
+  \ x(c)\n    WHERE COALESCE(ob.obs_voided, false) = false\n      AND x.c IS NOT NULL\n\
+  \      AND ob.encounter_uuid IN (SELECT ord.encounter_uuid FROM ord WHERE ord.ot\
+  \ = 'Test Order')\n),\ndisp AS (   -- dispensed to the patient in the EMR = a patient\
+  \ dispense in the stock ledger\n    SELECT DISTINCT st.order_id\n    FROM stock_transactions\
+  \ st\n    WHERE st.is_patient_dispense AND st.order_id IS NOT NULL\n),\nimg AS (\n\
+  \    SELECT c.member_concepts_uuids::text AS members\n    FROM concepts c\n    WHERE\
+  \ c.uuid = 'b5ec1461-30af-4b01-b656-4e13dc2ba056' AND c.locale = 'en'\n    LIMIT\
+  \ 1\n),\nentered AS (   -- when an encounter was keyed in: its first obs or order\
+  \ (encounters carry no creation date here)\n    SELECT x.encounter_uuid, MIN(x.dc)\
+  \ AS dc\n    FROM (\n        SELECT ob.encounter_uuid, ob.date_created AS dc FROM\
+  \ observations ob\n        UNION ALL\n        SELECT o.encounter_uuid, o.date_created\
+  \ FROM orders o\n    ) x\n    WHERE x.encounter_uuid IS NOT NULL\n    GROUP BY x.encounter_uuid\n\
+  ),\nev (k, d, num, den, acct) AS (\n    SELECT 'REG', pt.date_created, 1, 0, NULL::text\
+  \ FROM pt\n    UNION ALL\n    SELECT 'VIT', vis.d, CASE WHEN f.vitals THEN 1 ELSE\
+  \ 0 END, 1, NULL\n    FROM vis LEFT JOIN vis_flags f ON f.visit_uuid = vis.visit_uuid\n\
+  \    UNION ALL\n    SELECT 'CON', vis.d, CASE WHEN f.consult THEN 1 ELSE 0 END,\
+  \ 1, NULL\n    FROM vis LEFT JOIN vis_flags f ON f.visit_uuid = vis.visit_uuid\n\
+  \    UNION ALL\n    SELECT 'LAB', ord.d, CASE WHEN lr.encounter_uuid IS NOT NULL\
+  \ THEN 1 ELSE 0 END, 1, NULL\n    FROM ord LEFT JOIN lab_res lr ON lr.encounter_uuid\
+  \ = ord.encounter_uuid AND lr.c = ord.concept_uuid\n    WHERE ord.ot = 'Test Order'\n\
+  \    UNION ALL\n    SELECT 'PHA', ord.d, CASE WHEN disp.order_id IS NOT NULL THEN\
+  \ 1 ELSE 0 END, 1, NULL\n    FROM ord LEFT JOIN disp ON disp.order_id = ord.order_id\n\
+  \    WHERE ord.ot = 'Drug Order'\n    UNION ALL   -- Admission e22e39fd-... accepted\
+  \ / Transfer Request b2c4d5e6-... (admission request)\n    SELECT 'ADM', enc.d,\n\
+  \           CASE WHEN enc.t = 'e22e39fd-7db2-45e7-80f1-60fa0d5a4378' THEN 1 ELSE\
+  \ 0 END,\n           CASE WHEN enc.t = 'b2c4d5e6-7f8a-4e9b-8c1d-2e3f8e4a3b8f' THEN\
+  \ 1 ELSE 0 END, NULL\n    FROM enc\n    WHERE enc.t IN ('e22e39fd-7db2-45e7-80f1-60fa0d5a4378',\
+  \ 'b2c4d5e6-7f8a-4e9b-8c1d-2e3f8e4a3b8f')\n    UNION ALL   -- imaging requests,\
+  \ for information only (no imaging result is recorded in the EMR)\n    SELECT 'IMG',\
+  \ ord.d, 0, 1, NULL\n    FROM ord CROSS JOIN img\n    WHERE ord.ot = 'Procedure'\
+  \ AND img.members LIKE '%' || ord.concept_uuid || '%'\n    UNION ALL   -- Delivery\
+  \ Registration cbe294b9-...\n    SELECT 'ACC', enc.d, 1, 0, NULL FROM enc WHERE\
+  \ enc.t = 'cbe294b9-8a80-48b0-b65a-db19166a892b'\n    UNION ALL   -- Maternity Consultation\
+  \ 82ee375d-... (antenatal visit)\n    SELECT 'CPN', enc.d, 1, 0, NULL FROM enc WHERE\
+  \ enc.t = '82ee375d-e608-4efe-b06a-44d1e834cb1c'\n    UNION ALL   -- operation report\
+  \ 090a9937-... (the form the PBF surgery register reads)\n    SELECT 'OPR', enc.d,\
+  \ 1, 0, NULL FROM enc WHERE enc.t = '090a9937-0fb4-4a0e-9487-96ec0c3f9a38'\n   \
+  \ UNION ALL\n    SELECT 'TIM', enc.d, CASE WHEN en.dc::date = enc.d::date THEN 1\
+  \ ELSE 0 END, 1, NULL\n    FROM enc JOIN entered en ON en.encounter_uuid = enc.encounter_uuid\n\
+  \    UNION ALL   -- accounts that created a visit, an encounter or an order dated\
+  \ in the period\n    SELECT 'USR', vis.d, 0, 0, vis.creator_uuid FROM vis\n    UNION\
+  \ ALL\n    SELECT 'USR', enc.d, 0, 0, enc.creator_uuid FROM enc\n    UNION ALL \
+  \  -- any order action counts here (a revision or a stop is a record too)\n    SELECT\
+  \ 'USR', o.date_activated, 0, 0, o.creator_uuid\n    FROM orders o\n    JOIN pt\
+  \ ON pt.patient_uuid = o.patient_uuid\n    WHERE COALESCE(o.voided, false) = false\n\
+  ),\ngrains (grain, unit) AS (VALUES ('Mois', 'month'), ('Semaine', 'week')),\nagg\
+  \ AS (\n    SELECT g.grain, DATE_TRUNC(g.unit, ev.d)::date AS debut, ev.k,\n   \
+  \        SUM(ev.num) AS num, SUM(ev.den) AS den, COUNT(DISTINCT ev.acct) AS accts\n\
+  \    FROM ev CROSS JOIN grains g\n    WHERE ev.d IS NOT NULL AND ev.d < CURRENT_DATE\
+  \ + 1\n    GROUP BY 1, 2, 3\n),\nperiods AS (\n    SELECT g.grain, s::date AS debut\n\
+  \    FROM grains g\n    CROSS JOIN LATERAL GENERATE_SERIES(DATE_TRUNC(g.unit, (SELECT\
+  \ MIN(vis.d) FROM vis)),\n                                       DATE_TRUNC(g.unit,\
+  \ CURRENT_DATE::timestamp),\n                                       CASE g.unit\
+  \ WHEN 'month' THEN INTERVAL '1 month' ELSE INTERVAL '1 week' END) s\n),\nkpi (ordre,\
+  \ k, service, mesure, cible, kind) AS (\n    VALUES\n    (1,  'REG', 'Enregistrement',\
+  \         'Patients enregistr\xE9s (nombre)',                                  \
+  \   100, 'nombre'),\n    (2,  'VIT', 'Accueil et triage',      'Visites avec signes\
+  \ vitaux / visites',                              95,  'taux'),\n    (3,  'CON',\
+  \ 'Consultation externe',   'Visites avec une consultation externe / visites', \
+  \                  95,  'taux'),\n    (4,  'LAB', 'Laboratoire',            'Examens\
+  \ avec un r\xE9sultat / examens demand\xE9s',                       95,  'taux'),\n\
+  \    (5,  'PHA', 'Pharmacie',              'M\xE9dicaments dispens\xE9s dans l''EMR\
+  \ / m\xE9dicaments prescrits (lignes)', 90,  'taux'),\n    (6,  'ADM', 'Hospitalisation',\
+  \        'Admissions accept\xE9es / demandes d''admission',                    \
+  \  90,  'taux'),\n    (7,  'IMG', 'Radiologie',             'Non mesur\xE9: aucun\
+  \ r\xE9sultat d''imagerie dans l''EMR (d\xE9nominateur = demandes d''imagerie, pour\
+  \ information)', 90, 'non mesur\xE9'),\n    (8,  'ACC', 'Maternit\xE9',        \
+  \      'Accouchements enregistr\xE9s (nombre)',                                90,\
+  \  'nombre'),\n    (9,  'CPN', 'Maternit\xE9',              'Consultations pr\xE9\
+  natales (nombre)',                                 90,  'nombre'),\n    (10, 'OPR',\
+  \ 'Bloc op\xE9ratoire',        'Comptes rendus op\xE9ratoires remplis (nombre)',\
+  \                       90,  'nombre'),\n    (11, 'DQ',  'Qualit\xE9 des donn\xE9\
+  es',    'Non mesur\xE9: les champs obligatoires sont impos\xE9s par les formulaires',\
+  \ 95, 'non mesur\xE9'),\n    (12, 'USR', 'Utilisation du syst\xE8me', 'Comptes ayant\
+  \ enregistr\xE9 des donn\xE9es / comptes actifs (prestataires)', 90, 'taux'),\n\
+  \    (13, 'TIM', 'Saisie le jour m\xEAme',    'Rencontres saisies le jour des soins\
+  \ / rencontres',                  90,  'taux')\n),\nproviders_active AS (\n    SELECT\
+  \ COUNT(*) AS n FROM providers pr WHERE COALESCE(pr.retired, false) = false\n),\n\
+  res AS (\n    SELECT p.grain, p.debut, kpi.ordre, kpi.service, kpi.mesure, kpi.cible,\
+  \ kpi.kind,\n           CASE kpi.kind\n               WHEN 'non mesur\xE9' THEN\
+  \ NULL\n               WHEN 'nombre' THEN COALESCE(a.num, 0)\n               ELSE\
+  \ CASE WHEN kpi.k = 'USR' THEN COALESCE(a.accts, 0) ELSE COALESCE(a.num, 0) END\n\
+  \           END AS num,\n           CASE\n               WHEN kpi.kind = 'nombre'\
+  \ OR kpi.k = 'DQ' THEN NULL\n               WHEN kpi.k = 'USR' THEN (SELECT n FROM\
+  \ providers_active)\n               ELSE COALESCE(a.den, 0)\n           END AS den\n\
+  \    FROM periods p\n    CROSS JOIN kpi\n    LEFT JOIN agg a ON a.grain = p.grain\
+  \ AND a.debut = p.debut AND a.k = kpi.k\n),\nval AS (\n    SELECT res.*,\n     \
+  \      CASE WHEN res.kind = 'taux' AND res.den > 0 THEN ROUND(100.0 * res.num /\
+  \ res.den, 1)\n                WHEN res.kind = 'nombre' THEN res.num END AS valeur\n\
+  \    FROM res\n)\nSELECT\n    val.grain AS \"GRAIN\",\n    CASE val.grain WHEN 'Mois'\
+  \ THEN TO_CHAR(val.debut, 'YYYY-MM')\n                   ELSE TO_CHAR(val.debut,\
+  \ 'IYYY-\"S\"IW') || ' (' || TO_CHAR(val.debut, 'DD/MM') || ')' END AS \"PERIODE\"\
+  ,\n    val.debut AS \"DEBUT\",\n    TO_CHAR(val.debut, 'YYYY-MM') AS \"MOIS\",\n\
+  \    CASE val.grain WHEN 'Semaine' THEN TO_CHAR(val.debut, 'IYYY-\"S\"IW') || '\
+  \ (' || TO_CHAR(val.debut, 'DD/MM') || ')' END AS \"SEMAINE\",\n    val.ordre AS\
+  \ \"ORDRE\",\n    val.service AS \"SERVICE\",\n    val.mesure AS \"MESURE\",\n \
+  \   val.num AS \"NUMERATEUR\",\n    val.den AS \"DENOMINATEUR\",\n    val.valeur\
+  \ AS \"VALEUR\",\n    val.cible AS \"CIBLE\",\n    CASE WHEN val.kind = 'taux' THEN\
+  \ val.valeur - val.cible END AS \"ECART\",\n    CASE\n        WHEN val.kind = 'non\
+  \ mesur\xE9' THEN 'Non mesur\xE9'\n        WHEN val.kind = 'nombre' THEN val.num::text\n\
+  \        WHEN val.den > 0 THEN TO_CHAR(val.valeur, 'FM990.0') || ' % (' || val.num\
+  \ || ' / ' || val.den || ')'\n        ELSE 'Aucune donn\xE9e'\n    END AS \"RESULTAT\"\
+  ,\n    CASE\n        WHEN val.kind = 'non mesur\xE9' THEN 'Non mesur\xE9'\n    \
+  \    WHEN val.kind = 'nombre' THEN 'Nombre (pas de d\xE9nominateur)'\n        WHEN\
+  \ val.den IS NULL OR val.den = 0 THEN 'Aucune donn\xE9e'\n        WHEN val.valeur\
+  \ >= val.cible THEN 'Atteint'\n        ELSE 'Non atteint'\n    END AS \"STATUT\"\
+  ,\n    (CURRENT_DATE < val.debut + CASE val.grain WHEN 'Mois' THEN INTERVAL '1 month'\
+  \ ELSE INTERVAL '1 week' END) AS \"EN COURS\"\nFROM val\nORDER BY val.grain, val.debut\
+  \ DESC, val.ordre\n"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: af020383-40b2-4e59-957e-a884b027012f
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: EN COURS
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: BOOLEAN
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: ECART
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DECIMAL
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: VALEUR
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DECIMAL
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: DEBUT
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: DENOMINATEUR
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: NUMERATEUR
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: SEMAINE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: RESULTAT
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: GRAIN
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: STATUT
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: CIBLE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: SERVICE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: ORDRE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: PERIODE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: MESURE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: MOIS
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: 44c13a30-0c14-402c-b81f-1c93972f5fbc
