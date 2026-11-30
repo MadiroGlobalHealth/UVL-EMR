@@ -1374,7 +1374,7 @@
     },
     "nurseFollowUp": {
       "encounterTypeUuid": "f699c98a-5561-4f8d-b135-95f1992ccd18",
-      "formUuids": ["96168118-3f58-438a-9db8-8e2f02ed020a"],
+      "formUuids": ["99af6fa7-dc3c-3d96-b0d1-eb08a165e7c2"],
       "timePointConcept": "3b6f0d52-6c2e-4d0b-9a57-6a1f3a0c926a",
       "rowConcepts": [
         "f8f990f9-6249-4451-abc7-396733830011",

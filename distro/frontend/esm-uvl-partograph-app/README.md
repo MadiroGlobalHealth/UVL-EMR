@@ -236,7 +236,7 @@ Configuration under `@madiro/uvl-partograph` → `nurseFollowUp`:
 | Key | Default | Meaning |
 |---|---|---|
 | `encounterTypeUuid` | `''` | Encounter type of the form. Without it the table renders nothing |
-| `formUuids` | `[]` | Forms whose encounters are shown: the encounter type is shared with the doctor's follow-up. Empty: every form of the type |
+| `formUuids` | `[]` | Forms whose encounters are shown: the encounter type is shared with the doctor's follow-up. Empty: every form of the type. Give the uuid the form has on the server, not the `uuid` written in the form JSON: Initializer ignores that one and saves the form under `UUID.nameUUIDFromBytes("794c4598-ab82-47ca-8d18-483a8abe6f4f_<name>_<version>")`, so it changes with the form's version. When nothing is shown but encounters of other forms hold configured readings, the card logs a console warning naming their form uuids |
 | `timePointConcept` | `''` | Time point question; its answer heads each column |
 | `rowConcepts` | `[]` | Rows in order: a top-level value, or an obs group whose members are joined by « / ». Empty: every top-level obs |
 | `memberConcepts` | `[]` | Order of a group's members (systolic, diastolic). Empty: the server's order |
