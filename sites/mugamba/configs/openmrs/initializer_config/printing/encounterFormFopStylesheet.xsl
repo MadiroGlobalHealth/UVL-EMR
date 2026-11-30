@@ -36,7 +36,7 @@
             <xsl:when test="$n='UVL ANC Consultation Form'">Consultation prénatale (CPN)</xsl:when>
             <xsl:when test="$n='UVL Admission Note Form'">Fiche d'admission en hospitalisation</xsl:when>
             <xsl:when test="$n='UVL Anaesthesia Monitoring Form'">Surveillance pendant l'anesthésie</xsl:when>
-            <xsl:when test="$n='UVL Anaesthesia Reading Form'">Mesure d'anesthésie (une à la fois)</xsl:when>
+            <xsl:when test="$n='UVL Anaesthesia Reading Form'">Mesure d'anesthésie (ancien)</xsl:when>
             <xsl:when test="$n='UVL Anaesthesia Report Form'">Rapport d'anesthésie</xsl:when>
             <xsl:when test="$n='UVL Childbirth Record Form'">Dossier d'accouchement</xsl:when>
             <xsl:when test="$n='UVL Contact Form'">Fiche d'enregistrement d'un contact</xsl:when>
