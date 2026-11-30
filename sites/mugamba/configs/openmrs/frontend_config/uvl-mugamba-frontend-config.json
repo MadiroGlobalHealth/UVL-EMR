@@ -106,7 +106,7 @@
         }
       },
       "patient-chart-summary-dashboard-slot": {
-        "add": ["uvl-partograph-chart-widget", "uvl-24h-surveillance-widget", "uvl-anaesthesia-chart-widget"],
+        "add": ["uvl-partograph-chart-widget", "uvl-24h-surveillance-widget", "uvl-ipd-nurse-follow-up-widget", "uvl-anaesthesia-chart-widget"],
         "configure": {
           "uvl-partograph-chart-widget": {
             "Display conditions": {
@@ -116,6 +116,11 @@
           "uvl-24h-surveillance-widget": {
             "Display conditions": {
               "privileges": ["View 24-Hour Surveillance"]
+            }
+          },
+          "uvl-ipd-nurse-follow-up-widget": {
+            "Display conditions": {
+              "privileges": ["View Inpatient Follow-up"]
             }
           },
           "uvl-anaesthesia-chart-widget": {
@@ -1366,6 +1371,20 @@
         "85d82933-9f43-49be-8633-7491fef5447d",
         "efea48f6-3d58-4caf-bbc3-0d54ee851c0a"
       ]
+    },
+    "nurseFollowUp": {
+      "encounterTypeUuid": "f699c98a-5561-4f8d-b135-95f1992ccd18",
+      "formUuids": ["96168118-3f58-438a-9db8-8e2f02ed020a"],
+      "timePointConcept": "3b6f0d52-6c2e-4d0b-9a57-6a1f3a0c926a",
+      "rowConcepts": [
+        "f8f990f9-6249-4451-abc7-396733830011",
+        "4e887505-0db7-40be-b375-cc19965207f6",
+        "b39db318-d563-4114-bec0-31ad3d254b24",
+        "46091095-b138-465e-9a7d-17a243932812",
+        "748f8d43-617a-40ba-9474-20522e73fb8a"
+      ],
+      "memberConcepts": ["6d0b8551-feb8-4d57-892a-d75398181b3f", "c46fcfdd-a785-4416-80bc-2d9e2edf5a45"],
+      "gapHours": 72
     }
   },
   "@openmrs/esm-ward-app": {

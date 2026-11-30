@@ -13,6 +13,9 @@ Since [#565](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/565) it also h
 - the **Surveillance des 24 heures** table on the patient summary, from the saved 24-Hour
   Surveillance forms (F17) (see [24-hour surveillance table](#24-hour-surveillance-table)).
 
+Since [#977](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/977) it also has the inpatient
+**nurse follow-up** readings table (see [Nurse follow-up table](#nurse-follow-up-table)).
+
 ## Why it exists
 
 The generic `obs-by-encounter-widget` cannot draw a partograph: every point reads "Aujourd'hui"
@@ -216,6 +219,33 @@ generic partograph table. This table places each value by where it sits in the e
 - No card while loading, without `encounterTypeUuid`, or for a patient without a form. The site
   config adds it to `patient-chart-summary-dashboard-slot` with `privileges: ["View 24-Hour
   Surveillance"]`, the encounter type's view privilege.
+
+## Nurse follow-up table
+
+UVL-EMR [#977](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/977) (`1.5.0`). The extension
+**`uvl-ipd-nurse-follow-up-widget`** (no default slot) is a table, on the patient summary, of the
+readings of the current stay's « Suivi d'hospitalisation (infirmier) » forms: one column per form,
+**newest first**, headed by its time point (Matin, Midi, Soir) and its date and time; one row per
+reading. Built like the 24-hour surveillance table, and for the same reason: the two arms' blood
+pressures share the systolic and diastolic concepts, so a table keyed by concept (the vitals widget,
+`obs-table-horizontal-widget`) would keep one arm per form. Each arm is its own obs group, so each
+gets its own row, written « systolique / diastolique » (« 120 / 80 », « -- / 80 » when one is missing).
+
+Configuration under `@madiro/uvl-partograph` → `nurseFollowUp`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `encounterTypeUuid` | `''` | Encounter type of the form. Without it the table renders nothing |
+| `formUuids` | `[]` | Forms whose encounters are shown: the encounter type is shared with the doctor's follow-up. Empty: every form of the type |
+| `timePointConcept` | `''` | Time point question; its answer heads each column |
+| `rowConcepts` | `[]` | Rows in order: a top-level value, or an obs group whose members are joined by « / ». Empty: every top-level obs |
+| `memberConcepts` | `[]` | Order of a group's members (systolic, diastolic). Empty: the server's order |
+| `gapHours` | 72 | A longer gap between forms starts a new stay; the earlier forms are left out and counted |
+
+Data: the same encounter request as the surveillance table, plus `form:(uuid)`, every page.
+No card while loading, without `encounterTypeUuid`, or for a patient without a form with a
+configured value. The site config adds it to `patient-chart-summary-dashboard-slot` with
+`privileges: ["View Inpatient Follow-up"]`, the encounter type's view privilege.
 
 ## Anaesthesia monitoring chart
 

@@ -13,6 +13,10 @@
       "component": "surveillanceTable"
     },
     {
+      "name": "uvl-ipd-nurse-follow-up-widget",
+      "component": "nurseFollowUpTable"
+    },
+    {
       "name": "uvl-anaesthesia-chart-widget",
       "component": "anaesthesiaChart"
     }
