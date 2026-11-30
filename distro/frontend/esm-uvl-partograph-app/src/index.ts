@@ -23,6 +23,11 @@ export const partographActionButton = getAsyncLifecycle(
 
 export const surveillanceTable = getAsyncLifecycle(() => import('./surveillance/surveillance-table.component'), options);
 
+export const nurseFollowUpTable = getAsyncLifecycle(
+  () => import('./nurse-follow-up/nurse-follow-up-table.component'),
+  options,
+);
+
 export const anaesthesiaChart = getAsyncLifecycle(() => import('./anaesthesia/anaesthesia-chart.component'), options);
 
 export const anaesthesiaActionButton = getAsyncLifecycle(

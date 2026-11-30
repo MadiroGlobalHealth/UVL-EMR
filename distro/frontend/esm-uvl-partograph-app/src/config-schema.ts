@@ -114,6 +114,39 @@ export const configSchema = {
     _description:
       'Form opened by the "Partograph" button of the patient chart\'s side panel. Without it the button is not shown.',
   },
+  nurseFollowUp: {
+    encounterTypeUuid: {
+      _type: Type.UUID,
+      _default: '',
+      _description: 'Encounter type of the inpatient follow-up by the nurse. Without it the table renders nothing.',
+    },
+    formUuids: {
+      _type: Type.Array,
+      _default: [],
+      _elements: { _type: Type.UUID },
+      _description:
+        'Forms whose encounters are shown (the encounter type is shared with the doctor\'s follow-up). Empty: every form of the encounter type.',
+    },
+    timePointConcept: concept('Time point of the reading (Matin, Midi, Soir), shown in the column heading'),
+    rowConcepts: {
+      _type: Type.Array,
+      _default: [],
+      _elements: { _type: Type.ConceptUuid },
+      _description:
+        'One row each, in this order: a top-level value, or an obs group (blood pressure of one arm) whose members are written "120 / 80". Empty: every top-level obs.',
+    },
+    memberConcepts: {
+      _type: Type.Array,
+      _default: [],
+      _elements: { _type: Type.ConceptUuid },
+      _description: 'Order of the members of a group row (systolic, then diastolic). Empty: the order the server returns.',
+    },
+    gapHours: {
+      _type: Type.Number,
+      _default: 72,
+      _description: 'Only the current stay is shown: readings before a gap longer than this many hours are left out',
+    },
+  },
   surveillance: {
     encounterTypeUuid: {
       _type: Type.UUID,
@@ -151,6 +184,15 @@ export interface SurveillanceConfig {
   gapHours: number;
 }
 
+export interface NurseFollowUpConfig {
+  encounterTypeUuid: string;
+  formUuids: Array<string>;
+  timePointConcept: string;
+  rowConcepts: Array<string>;
+  memberConcepts: Array<string>;
+  gapHours: number;
+}
+
 export type PartographConcepts = { [K in keyof (typeof configSchema)['concepts']]: string };
 
 export interface PartographConfig {
@@ -165,6 +207,7 @@ export interface PartographConfig {
   urineCodes: Array<CodeMapping>;
   readingFormUuid: string;
   surveillance: SurveillanceConfig;
+  nurseFollowUp?: NurseFollowUpConfig;
 }
 
 export type AnaesthesiaConcepts = { [K in keyof (typeof configSchema)['anaesthesia']['concepts']]: string };
