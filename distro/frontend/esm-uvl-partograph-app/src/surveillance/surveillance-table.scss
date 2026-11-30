@@ -44,3 +44,9 @@
   display: block;
   color: vars.$text-02;
 }
+
+// A value outside the limits its form warns about (nurse follow-up, #988)
+.abnormal {
+  color: vars.$danger;
+  font-weight: 600;
+}

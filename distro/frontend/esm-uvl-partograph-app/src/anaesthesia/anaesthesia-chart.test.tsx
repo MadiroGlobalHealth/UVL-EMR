@@ -5,7 +5,7 @@ import { useConfig, useOpenmrsFetchAll } from '@openmrs/esm-framework';
 import en from '../../translations/en.json';
 import fr from '../../translations/fr.json';
 import AnaesthesiaChart from './anaesthesia-chart.component';
-import { anaesthesiaUrl, toAnaesthesiaReadings, type AnaesthesiaEncounter } from './anaesthesia.resource';
+import { anaesthesiaUrl, encounterToContinue, toAnaesthesiaReadings, type AnaesthesiaEncounter } from './anaesthesia.resource';
 
 // Synthetic configuration and readings: no real concept, patient or staff data.
 const config = {
@@ -22,6 +22,7 @@ const config = {
     medication: 'medication',
   },
   readingFormUuid: '',
+  readingsPerForm: 1,
   gapHours: 12,
   minimumHours: 2,
 };
@@ -76,6 +77,48 @@ describe('anaesthesia resource', () => {
     expect(readings.map((r) => r.key)).toEqual(['old-1', 'old-0', 'new-1-0', 'new-2-0']);
     expect(readings[1].time.toISOString()).toBe('2026-10-01T08:15:00.000Z');
     expect(readings[3].values).toMatchObject({ systolicBp: 110, spo2: 98 });
+  });
+
+  it('asks for the form of each encounter, to know which record the button continues', () => {
+    expect(anaesthesiaUrl('patient-uuid', 'monitoring-type')).toContain('form:(uuid)');
+  });
+});
+
+describe('encounterToContinue', () => {
+  const monitoring = { ...config, readingFormUuid: 'monitoring-form', readingsPerForm: 12 };
+  const now = new Date('2026-10-01T09:00:00.000Z');
+  const operation = (uuid: string, at: string, rows: number, form = 'monitoring-form'): AnaesthesiaEncounter => ({
+    uuid,
+    encounterDatetime: at,
+    encounterType: { uuid: 'monitoring-type' },
+    form: { uuid: form },
+    obs: Array.from({ length: rows }, (_, row) =>
+      group(obs('time', new Date(new Date(at).getTime() + row * 5 * 60000).toISOString()), obs('pulse', 70)),
+    ),
+  });
+
+  it('reopens the current operation’s twelve-row record while it has a free row', () => {
+    const encounters = [operation('earlier', '2026-09-30T08:00:00.000Z', 2), operation('current', '2026-10-01T08:00:00.000Z', 3)];
+    expect(encounterToContinue(encounters, monitoring, now)).toBe('current');
+  });
+
+  it('opens a new record once the twelve rows are used, after a gap (a new operation), or with no record yet', () => {
+    expect(encounterToContinue([operation('full', '2026-10-01T08:00:00.000Z', 12)], monitoring, now)).toBeUndefined();
+    expect(encounterToContinue([operation('old', '2026-09-30T08:00:00.000Z', 3)], monitoring, now)).toBeUndefined();
+    expect(encounterToContinue([], monitoring, now)).toBeUndefined();
+  });
+
+  it('never continues a record of another form, nor a one-reading form', () => {
+    const reading = operation('reading', '2026-10-01T08:30:00.000Z', 1, 'reading-form');
+    expect(encounterToContinue([reading], monitoring, now)).toBeUndefined();
+    expect(encounterToContinue([reading], { ...monitoring, readingFormUuid: 'reading-form', readingsPerForm: 1 }, now)).toBeUndefined();
+  });
+
+  it('counts the latest reading time, not only the operation time, for the current operation', () => {
+    // Operation started 13 h before now, last row 2 h before now: still the current operation.
+    const long = operation('long', '2026-09-30T20:00:00.000Z', 1);
+    long.obs.push(group(obs('time', '2026-10-01T07:00:00.000Z'), obs('pulse', 80)));
+    expect(encounterToContinue([long], monitoring, now)).toBe('long');
   });
 });
 

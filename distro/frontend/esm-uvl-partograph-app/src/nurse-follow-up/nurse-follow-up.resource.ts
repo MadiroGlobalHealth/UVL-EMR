@@ -1,8 +1,11 @@
-import { parseDate, restBaseUrl, useOpenmrsFetchAll } from '@openmrs/esm-framework';
+import { openmrsFetch, parseDate, restBaseUrl } from '@openmrs/esm-framework';
+import dayjs from 'dayjs';
 import { useMemo } from 'react';
+import useSWR from 'swr';
 import type { NurseFollowUpConfig } from '../config-schema';
 import { currentLabour } from '../partograph/partograph-math';
 import { displayValue, type SurveillanceObs } from '../surveillance/surveillance.resource';
+import { type NurseFollowUpForm, questionKey, warningsFor } from './nurse-follow-up-form';
 
 export interface NurseFollowUpEncounter {
   uuid: string;
@@ -16,6 +19,10 @@ export interface NurseFollowUpEncounter {
 /** One saved nurse follow-up form: one column of the table. */
 export interface NurseFollowUpColumn {
   uuid: string;
+  /**
+   * The reading's time: the encounter's date and time, which the form's own « Date et heure du suivi »
+   * question sets (an `encounterDatetime` question; the form has no other time).
+   */
   time: Date;
   /** The time point answer (Matin, Midi, Soir), as the user's locale names it. */
   timePoint?: string;
@@ -24,6 +31,19 @@ export interface NurseFollowUpColumn {
    * arm) is its members joined by " / " in the order of `memberConcepts` ("120 / 80").
    */
   values: Record<string, string>;
+  /**
+   * By row concept, the messages of the form's warnings its value sets off (#976): the cell is
+   * highlighted. A group row collects those of its members.
+   */
+  warnings: Record<string, Array<string>>;
+}
+
+/** Who the readings are of, for the form's warning expressions. */
+export interface NurseFollowUpPatient {
+  /** FHIR `birthDate` */
+  birthDate?: string;
+  /** FHIR `gender` */
+  gender?: string;
 }
 
 export interface NurseFollowUpRow {
@@ -40,13 +60,45 @@ export interface NurseFollowUpTableData {
 
 const obsRepresentation = 'uuid,concept:(uuid,display),value,formFieldPath';
 const representation = `custom:(uuid,encounterDatetime,encounterType:(uuid),form:(uuid),obs:(${obsRepresentation},groupMembers:(${obsRepresentation})))`;
+const pageSize = 100;
 
+/**
+ * A plain string with `/encounter` and `patient=<uuid>`: the SWR key the patient chart revalidates
+ * after a form is saved (`invalidatePatientEncounters`), so a saved reading shows without a reload
+ * (#988). `useOpenmrsFetchAll` keys are `useSWRInfinite` keys, which that revalidation skips.
+ */
 export function nurseFollowUpUrl(patientUuid: string, encounterTypeUuid: string): string | null {
   if (!patientUuid || !encounterTypeUuid) {
     return null;
   }
-  return `${restBaseUrl}/encounter?patient=${patientUuid}&encounterType=${encounterTypeUuid}&v=${representation}&limit=100`;
+  return `${restBaseUrl}/encounter?patient=${patientUuid}&encounterType=${encounterTypeUuid}&v=${representation}&limit=${pageSize}`;
 }
+
+/** Every page of the encounter search. */
+export async function fetchNurseFollowUpEncounters(url: string): Promise<Array<NurseFollowUpEncounter>> {
+  const encounters: Array<NurseFollowUpEncounter> = [];
+  for (let startIndex = 0; ; startIndex += pageSize) {
+    const { data } = await openmrsFetch<{
+      results?: Array<NurseFollowUpEncounter>;
+      links?: Array<{ rel: string }>;
+    }>(`${url}&startIndex=${startIndex}`);
+    encounters.push(...(data?.results ?? []));
+    if (!data?.links?.some((link) => link.rel === 'next')) {
+      return encounters;
+    }
+  }
+}
+
+/** Group members in the configured order (systolic, then diastolic), as `groupText` writes them. */
+function inOrder(members: Array<SurveillanceObs>, memberConcepts: Array<string>): Array<SurveillanceObs> {
+  const rank = (member: SurveillanceObs) => {
+    const index = memberConcepts.indexOf(member.concept?.uuid);
+    return index < 0 ? memberConcepts.length : index;
+  };
+  return [...members].sort((a, b) => rank(a) - rank(b));
+}
+
+const sexes: Record<string, string> = { female: 'F', male: 'M', other: 'O', unknown: 'U' };
 
 function groupText(group: SurveillanceObs, memberConcepts: Array<string>): string | undefined {
   const members = (group.groupMembers ?? [])
@@ -98,6 +150,10 @@ function warnAboutOtherForms(leftOut: Array<NurseFollowUpEncounter>, config: Nur
  * value (respiratory rate, SpO2, temperature) or an obs group (blood pressure of one arm), so the
  * two arms, which share the systolic and diastolic concepts, each keep their own row.
  *
+ * With the `form` (#988), rows and time points are labelled as the form labels them, in the
+ * session's language (the concepts' own names differ from one arm to the other), and each value is
+ * checked against the form's warnings, with the patient's age at the reading's time.
+ *
  * Encounters of another type or of another form of the same type (the doctor's follow-up) are left
  * out, since OpenMRS ignores a search filter it does not support. Only the current stay is kept:
  * readings before a gap longer than `gapHours`.
@@ -105,6 +161,8 @@ function warnAboutOtherForms(leftOut: Array<NurseFollowUpEncounter>, config: Nur
 export function toNurseFollowUpTable(
   encounters: Array<NurseFollowUpEncounter>,
   config: NurseFollowUpConfig,
+  form?: NurseFollowUpForm,
+  patient?: NurseFollowUpPatient,
 ): NurseFollowUpTableData {
   const labels = new Map<string, string>();
   const remember = (obs: SurveillanceObs) => {
@@ -113,6 +171,9 @@ export function toNurseFollowUpTable(
     }
   };
   const wanted = (concept: string) => !config.rowConcepts.length || config.rowConcepts.includes(concept);
+  const sex = patient?.gender ? (sexes[patient.gender] ?? 'U') : undefined;
+  const ageAt = (time: Date) =>
+    patient?.birthDate && time ? dayjs(time).diff(dayjs(patient.birthDate), 'year') : undefined;
 
   const ofType = encounters.filter(
     (encounter) => !encounter.encounterType || encounter.encounterType.uuid === config.encounterTypeUuid,
@@ -126,14 +187,17 @@ export function toNurseFollowUpTable(
         uuid: encounter.uuid,
         time: parseDate(encounter.encounterDatetime),
         values: {},
+        warnings: {},
       };
+      const reader = { age: ageAt(column.time), sex };
       for (const obs of encounter.obs ?? []) {
         const concept = obs.concept?.uuid;
         if (!concept) {
           continue;
         }
         if (concept === config.timePointConcept) {
-          column.timePoint = displayValue(obs.value);
+          const answer = (obs.value as { uuid?: string } | null)?.uuid;
+          column.timePoint = (answer && form?.answers[answer]) ?? displayValue(obs.value);
           continue;
         }
         if (!wanted(concept)) {
@@ -143,6 +207,14 @@ export function toNurseFollowUpTable(
         if (text !== undefined && column.values[concept] === undefined) {
           column.values[concept] = text;
           remember(obs);
+          const warnings = obs.groupMembers?.length
+            ? inOrder(obs.groupMembers, config.memberConcepts).flatMap((member) =>
+                warningsFor(member.value, form?.warnings[questionKey(member.concept?.uuid, concept)], reader),
+              )
+            : warningsFor(obs.value, form?.warnings[concept], reader);
+          if (warnings.length) {
+            column.warnings[concept] = warnings;
+          }
         }
       }
       return column;
@@ -160,15 +232,24 @@ export function toNurseFollowUpTable(
   const order = config.rowConcepts.length ? config.rowConcepts : [...labels.keys()];
   const rows = order
     .filter((concept) => columns.some((column) => column.values[concept] !== undefined))
-    .map((concept) => ({ concept, label: labels.get(concept) ?? concept }));
+    .map((concept) => ({ concept, label: form?.labels[concept] ?? labels.get(concept) ?? concept }));
 
   return { columns, rows, earlierCount };
 }
 
-export function useNurseFollowUp(patientUuid: string, config: NurseFollowUpConfig) {
-  const { data, error, isLoading } = useOpenmrsFetchAll<NurseFollowUpEncounter>(
+export function useNurseFollowUp(
+  patientUuid: string,
+  config: NurseFollowUpConfig,
+  form?: NurseFollowUpForm,
+  patient?: NurseFollowUpPatient,
+) {
+  const { data, error, isLoading } = useSWR(
     nurseFollowUpUrl(patientUuid, config?.encounterTypeUuid),
+    fetchNurseFollowUpEncounters,
   );
-  const table = useMemo(() => (data && config ? toNurseFollowUpTable(data, config) : undefined), [data, config]);
+  const table = useMemo(
+    () => (data && config ? toNurseFollowUpTable(data, config, form, patient) : undefined),
+    [data, config, form, patient],
+  );
   return { table, error, isLoading };
 }

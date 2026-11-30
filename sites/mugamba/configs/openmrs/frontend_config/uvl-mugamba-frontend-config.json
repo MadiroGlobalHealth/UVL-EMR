@@ -742,7 +742,7 @@
       },
       {
         "name": "Bloc opératoire",
-        "forms": ["UVL Pre-operative Record Form", "UVL Anaesthesia Report Form", "UVL Anaesthesia Reading Form", "UVL Anaesthesia Monitoring Form", "UVL Operation Protocol Form"]
+        "forms": ["UVL Pre-operative Record Form", "UVL Anaesthesia Report Form", "UVL Anaesthesia Monitoring Form", "UVL Operation Protocol Form"]
       },
       {
         "name": "Autres",
@@ -1326,7 +1326,8 @@
         "stage": "4f10b625-6156-4500-9fbd-d8f0b7389f41",
         "medication": "ef949c7e-1e37-4843-8146-50b3898fb4a9"
       },
-      "readingFormUuid": "cfeba05c-ebb2-305b-af84-41938f5428e2"
+      "readingFormUuid": "184d3d7d-f31d-35de-9bb5-3ef206fb5999",
+      "readingsPerForm": 12
     },
     "surveillance": {
       "encounterTypeUuid": "79f5e229-1a46-471d-9c14-0092959a7650",

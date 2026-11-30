@@ -247,20 +247,52 @@ No card while loading, without `encounterTypeUuid`, or for a patient without a f
 configured value. The site config adds it to `patient-chart-summary-dashboard-slot` with
 `privileges: ["View Inpatient Follow-up"]`, the encounter type's view privilege.
 
+Since [#988](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/988) (`1.7.0`):
+
+- **Refresh on save.** The encounters are read with `useSWR` under the plain key
+  `…/encounter?patient=<uuid>&encounterType=…` (all pages fetched in the fetcher), which the patient
+  chart's form entry revalidates after every save (`invalidatePatientEncounters`: string keys holding
+  `/encounter` and `patient=<uuid>`). `useOpenmrsFetchAll` keys are `useSWRInfinite` keys, which that
+  revalidation skips: the card showed a new reading only after a reload. `swr` is a peer dependency,
+  so the module shares the patient chart's SWR cache; bundled on its own, it would have its own cache
+  and never see the revalidation.
+- **Column time.** The reading's time is the encounter's date and time, which the form's own
+  « Date et heure du suivi » question sets (`type: encounterDatetime`; the form has no other time).
+  Left as prefilled, the form engine sends no date and the server dates the encounter when it is
+  saved.
+- **Labels and highlighting from the form.** The card reads the `formUuids` forms as the form engine
+  does (`form/<uuid>?v=full`, then the `clobdata` of its `JSON schema` and of
+  `<form name>_translations_<language>`). Rows are labelled with their question's label and time
+  points with their answer's label, both through the form's translations for the session's language;
+  the concepts' names are used only when the form cannot be read. Each value is checked against the
+  `warnsWhenExpression` validators of its question (for a blood pressure, each member against the
+  question of that member in that arm's group) with the framework's expression evaluator, as the form
+  does: `myValue`, `age` (whole years, at the reading's time rather than today), `sex` and `isEmpty`.
+  A value that sets one off is in red, with the warnings' messages as its tooltip, and a note under the
+  title says what red means. The limits therefore live only in the form JSON (#976); change them there.
+
 ## Anaesthesia monitoring chart
 
 UVL-EMR [#907](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/907). A second card on the
 summary dashboard (`uvl-anaesthesia-chart-widget`) and a side-panel button (`uvl-anaesthesia-reading`,
-opens the one-reading Anaesthesia form, `anaesthesia.readingFormUuid`), built like the partograph
+opens the form `anaesthesia.readingFormUuid`), built like the partograph
 from the saved encounters of the Anaesthesia Monitoring type, with the same SVG panels. It shares the
 `@madiro/uvl-partograph` configuration namespace, under `anaesthesia`:
 `encounterTypeUuid`, `readingGroupConcept`, `readingTimeConcept`, `concepts` (systolicBp, diastolicBp,
-pulse, respiration, spo2, stage, medication), `readingFormUuid`, `gapHours` (12: a longer gap starts a
-new operation) and `minimumHours` (2).
+pulse, respiration, spo2, stage, medication), `readingFormUuid`, `readingsPerForm` (1), `gapHours` (12:
+a longer gap starts a new operation) and `minimumHours` (2).
 
 A reading is an obs group. The one-reading form saves one group per encounter, timed by the
-encounter; the older twelve-reading form saves up to twelve per encounter, each with its own time
-(`readingTimeConcept`). Both are charted. Hour 00 is the first reading of the latest operation.
+encounter; the twelve-reading Anaesthesia Monitoring form saves up to twelve per encounter, each with
+its own time (`readingTimeConcept`). Both are charted. Hour 00 is the first reading of the latest operation.
+
+Since [#979](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/979) (`1.6.0`) UVL's button opens
+the Anaesthesia Monitoring form (`readingFormUuid` is its uuid, `readingsPerForm` 12), the form the
+hospital enters readings in. With `readingsPerForm` above 1 the button reopens that form's encounter
+of the current operation (its last reading within `gapHours` of now) while it has fewer groups than
+`readingsPerForm`, so the next reading is added to the same record; otherwise it opens a new
+encounter. It reads the encounters with the chart's own request (same SWR key, so no second call).
+Each encounter's `form` is part of the representation for that.
 
 ## Build and ship
 

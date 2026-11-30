@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
-import { CardHeader, ErrorState, useConfig } from '@openmrs/esm-framework';
+import { CardHeader, ErrorState, useConfig, usePatient } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import { configNamespace, type PartographConfig } from '../config-schema';
 import { formatDecimal } from '../surveillance/surveillance.resource';
+import { useNurseFollowUpForm } from './nurse-follow-up-form';
 import { type NurseFollowUpTableData, useNurseFollowUp } from './nurse-follow-up.resource';
 import styles from '../surveillance/surveillance-table.scss';
 
@@ -21,15 +22,25 @@ const unescaped = { interpolation: { escapeValue: false } };
  * first, headed by its time point (Matin, Midi, Soir) and time (#977). Renders nothing for a patient
  * without one, and nothing while they load, so the summary dashboard does not show an empty card
  * on every chart.
+ *
+ * Labels and warning limits come from the form itself (#988): a value outside the limits the form
+ * warns about is highlighted. The table reloads when the patient chart saves a form (#988).
  */
 const NurseFollowUpTable: React.FC<NurseFollowUpTableProps> = ({ patientUuid }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Read from its own namespace, not the module's: see configNamespace.
   const { nurseFollowUp } = useConfig<PartographConfig>({ externalModuleName: configNamespace });
-  const { table, error, isLoading } = useNurseFollowUp(patientUuid, nurseFollowUp);
+  const { patient: fhirPatient } = usePatient(patientUuid);
+  const patient = useMemo(
+    () => (fhirPatient ? { birthDate: fhirPatient.birthDate, gender: fhirPatient.gender } : undefined),
+    [fhirPatient],
+  );
+  const { form, isLoading: isLoadingForm } = useNurseFollowUpForm(nurseFollowUp?.formUuids, i18n?.language);
+  const { table, error, isLoading } = useNurseFollowUp(patientUuid, nurseFollowUp, form, patient);
   const title = t('nurseFollowUp', 'Inpatient follow-up (nurse)');
 
-  if (!nurseFollowUp?.encounterTypeUuid || isLoading) {
+  // Without the form (not readable), the table still shows, with the concepts' names and no highlight
+  if (!nurseFollowUp?.encounterTypeUuid || isLoading || isLoadingForm) {
     return null;
   }
   if (error) {
@@ -44,6 +55,7 @@ const NurseFollowUpTable: React.FC<NurseFollowUpTableProps> = ({ patientUuid }) 
 const NurseFollowUpCard: React.FC<{ title: string; table: NurseFollowUpTableData }> = ({ title, table }) => {
   const { t, i18n } = useTranslation();
   const { columns, rows, earlierCount } = table;
+  const anyWarning = columns.some((column) => Object.keys(column.warnings).length > 0);
 
   return (
     <div className={styles.widgetCard}>
@@ -57,6 +69,11 @@ const NurseFollowUpCard: React.FC<{ title: string; table: NurseFollowUpTableData
               count: earlierCount,
               ...unescaped,
             })}
+          </p>
+        ) : null}
+        {anyWarning ? (
+          <p className={styles.note}>
+            {t('nurseFollowUpWarningsNote', 'Values in red are outside the limits the form warns about.')}
           </p>
         ) : null}
         <div className={styles.tableWrapper}>
@@ -76,13 +93,20 @@ const NurseFollowUpCard: React.FC<{ title: string; table: NurseFollowUpTableData
               {rows.map((row) => (
                 <TableRow key={row.concept}>
                   <TableCell className={styles.rowLabel}>{row.label}</TableCell>
-                  {columns.map((column) => (
-                    <TableCell key={column.uuid}>
-                      {column.values[row.concept] !== undefined
-                        ? formatDecimal(column.values[row.concept], i18n?.language)
-                        : '--'}
-                    </TableCell>
-                  ))}
+                  {columns.map((column) => {
+                    const warnings = column.warnings[row.concept];
+                    return (
+                      <TableCell
+                        key={column.uuid}
+                        className={warnings ? styles.abnormal : undefined}
+                        title={warnings ? warnings.join('\n') : undefined}
+                      >
+                        {column.values[row.concept] !== undefined
+                          ? formatDecimal(column.values[row.concept], i18n?.language)
+                          : '--'}
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               ))}
             </TableBody>
