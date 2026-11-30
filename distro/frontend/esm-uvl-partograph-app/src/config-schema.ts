@@ -51,7 +51,13 @@ export const configSchema = {
       _type: Type.UUID,
       _default: '',
       _description:
-        'Form opened by the "Anaesthesia reading" button of the patient chart\'s side panel (one reading per encounter). Without it the button is not shown.',
+        'Form opened by the "Anaesthesia" button of the patient chart\'s side panel. Without it the button is not shown.',
+    },
+    readingsPerForm: {
+      _type: Type.Number,
+      _default: 1,
+      _description:
+        'Readings that one encounter of readingFormUuid holds. 1: each click opens a new encounter. More: the button reopens that form\'s encounter of the current operation while it has a free reading, and opens a new one after',
     },
     gapHours: {
       _type: Type.Number,
@@ -218,6 +224,7 @@ export interface AnaesthesiaConfig {
   readingTimeConcept: string;
   concepts: AnaesthesiaConcepts;
   readingFormUuid: string;
+  readingsPerForm: number;
   gapHours: number;
   minimumHours: number;
 }

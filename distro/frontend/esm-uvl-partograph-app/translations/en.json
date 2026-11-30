@@ -3,7 +3,6 @@
   "alertLine": "Alert line",
   "anaesthesia": "Anaesthesia",
   "anaesthesiaMonitoring": "Anaesthesia monitoring",
-  "anaesthesiaReading": "Anaesthesia reading",
   "anaesthesiaSummary": "First reading {{start}} · {{count}} readings · last {{last}}",
   "anaesthesiaTimeAxisNote": "Hour 00 ({{origin}}) is the first reading; each hour shows its clock time.",
   "bloodPressure": "Blood pressure",

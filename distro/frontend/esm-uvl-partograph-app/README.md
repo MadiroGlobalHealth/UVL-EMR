@@ -251,16 +251,24 @@ configured value. The site config adds it to `patient-chart-summary-dashboard-sl
 
 UVL-EMR [#907](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/907). A second card on the
 summary dashboard (`uvl-anaesthesia-chart-widget`) and a side-panel button (`uvl-anaesthesia-reading`,
-opens the one-reading Anaesthesia form, `anaesthesia.readingFormUuid`), built like the partograph
+opens the form `anaesthesia.readingFormUuid`), built like the partograph
 from the saved encounters of the Anaesthesia Monitoring type, with the same SVG panels. It shares the
 `@madiro/uvl-partograph` configuration namespace, under `anaesthesia`:
 `encounterTypeUuid`, `readingGroupConcept`, `readingTimeConcept`, `concepts` (systolicBp, diastolicBp,
-pulse, respiration, spo2, stage, medication), `readingFormUuid`, `gapHours` (12: a longer gap starts a
-new operation) and `minimumHours` (2).
+pulse, respiration, spo2, stage, medication), `readingFormUuid`, `readingsPerForm` (1), `gapHours` (12:
+a longer gap starts a new operation) and `minimumHours` (2).
 
 A reading is an obs group. The one-reading form saves one group per encounter, timed by the
-encounter; the older twelve-reading form saves up to twelve per encounter, each with its own time
-(`readingTimeConcept`). Both are charted. Hour 00 is the first reading of the latest operation.
+encounter; the twelve-reading Anaesthesia Monitoring form saves up to twelve per encounter, each with
+its own time (`readingTimeConcept`). Both are charted. Hour 00 is the first reading of the latest operation.
+
+Since [#979](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/979) (`1.6.0`) UVL's button opens
+the Anaesthesia Monitoring form (`readingFormUuid` is its uuid, `readingsPerForm` 12), the form the
+hospital enters readings in. With `readingsPerForm` above 1 the button reopens that form's encounter
+of the current operation (its last reading within `gapHours` of now) while it has fewer groups than
+`readingsPerForm`, so the next reading is added to the same record; otherwise it opens a new
+encounter. It reads the encounters with the chart's own request (same SWR key, so no second call).
+Each encounter's `form` is part of the representation for that.
 
 ## Build and ship
 

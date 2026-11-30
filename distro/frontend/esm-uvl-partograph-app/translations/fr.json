@@ -3,7 +3,6 @@
   "alertLine": "Ligne d'alerte",
   "anaesthesia": "Anesthésie",
   "anaesthesiaMonitoring": "Surveillance pendant l'anesthésie",
-  "anaesthesiaReading": "Mesure d'anesthésie",
   "anaesthesiaSummary": "Première mesure {{start}} · {{count}} mesures · dernière {{last}}",
   "anaesthesiaTimeAxisNote": "L'heure 00 ({{origin}}) est la première mesure ; chaque heure indique l'heure de l'horloge.",
   "bloodPressure": "Tension artérielle",
