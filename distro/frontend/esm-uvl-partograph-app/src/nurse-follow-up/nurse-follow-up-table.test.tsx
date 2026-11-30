@@ -121,6 +121,24 @@ describe('toNurseFollowUpTable', () => {
   });
 });
 
+describe('a misconfigured form uuid', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("warns when only other forms' encounters hold configured readings, and not when the card shows", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    toNurseFollowUpTable(encounters, nurseFollowUp);
+    expect(warn).not.toHaveBeenCalled();
+
+    const table = toNurseFollowUpTable(encounters, { ...nurseFollowUp, formUuids: ['wrong-uuid'] });
+    expect(table.columns).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('nurse-form');
+  });
+});
+
 describe('nurseFollowUpUrl', () => {
   it('asks for the form and the groups with their members, and nothing without an encounter type', () => {
     const url = nurseFollowUpUrl('patient-uuid', 'follow-up-type');

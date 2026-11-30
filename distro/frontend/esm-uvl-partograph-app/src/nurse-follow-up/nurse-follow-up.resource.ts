@@ -69,6 +69,30 @@ function groupText(group: SurveillanceObs, memberConcepts: Array<string>): strin
 }
 
 /**
+ * No form of the configured ones, but encounters of other forms that hold configured readings: then
+ * `formUuids` most likely names the wrong form and the card silently shows nothing (#977 on UAT: the
+ * uuid written inside the form JSON is not the one Initializer saves the form under, which it derives
+ * from the form's name and version). Checked only when nothing is shown, so a correctly configured
+ * card never warns.
+ */
+function warnAboutOtherForms(leftOut: Array<NurseFollowUpEncounter>, config: NurseFollowUpConfig) {
+  if (!config.rowConcepts.length) {
+    return;
+  }
+  const forms = new Set(
+    leftOut
+      .filter((encounter) => (encounter.obs ?? []).some((obs) => config.rowConcepts.includes(obs.concept?.uuid)))
+      .map((encounter) => encounter.form?.uuid ?? 'none'),
+  );
+  if (forms.size) {
+    console.warn(
+      `uvl-ipd-nurse-follow-up-widget: encounters of form(s) ${[...forms].join(', ')} hold configured readings ` +
+        `but are not in nurseFollowUp.formUuids (${config.formUuids.join(', ')}), so they are not shown`,
+    );
+  }
+}
+
+/**
  * Turns the saved nurse follow-up encounters into a table: one column per encounter, newest first,
  * headed by its time point and time; one row per configured concept. A row is either a top-level
  * value (respiratory rate, SpO2, temperature) or an obs group (blood pressure of one arm), so the
@@ -90,9 +114,13 @@ export function toNurseFollowUpTable(
   };
   const wanted = (concept: string) => !config.rowConcepts.length || config.rowConcepts.includes(concept);
 
-  const all = encounters
-    .filter((encounter) => !encounter.encounterType || encounter.encounterType.uuid === config.encounterTypeUuid)
-    .filter((encounter) => !config.formUuids.length || config.formUuids.includes(encounter.form?.uuid ?? ''))
+  const ofType = encounters.filter(
+    (encounter) => !encounter.encounterType || encounter.encounterType.uuid === config.encounterTypeUuid,
+  );
+  const ofForm = (encounter: NurseFollowUpEncounter) =>
+    !config.formUuids.length || config.formUuids.includes(encounter.form?.uuid ?? '');
+  const all = ofType
+    .filter(ofForm)
     .map((encounter): NurseFollowUpColumn => {
       const column: NurseFollowUpColumn = {
         uuid: encounter.uuid,
@@ -120,6 +148,12 @@ export function toNurseFollowUpTable(
       return column;
     })
     .filter((column) => Object.keys(column.values).length > 0);
+  if (!all.length) {
+    warnAboutOtherForms(
+      ofType.filter((encounter) => !ofForm(encounter)),
+      config,
+    );
+  }
 
   const { readings, earlierCount } = currentLabour(all, config.gapHours);
   const columns = [...readings].reverse();
