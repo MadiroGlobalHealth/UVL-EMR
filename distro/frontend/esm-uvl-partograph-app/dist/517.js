@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunk_madiro_esm_uvl_partograph_app=globalThis.webpackChunk_madiro_esm_uvl_partograph_app||[]).push([["517"],{4225(a,e,r){r.r(e),r.d(e,{default:()=>p,immutable:()=>i});var l=r(2272),t=r(4993);let i=a=>(e,r,l)=>(l.revalidateOnFocus=!1,l.revalidateIfStale=!1,l.revalidateOnReconnect=!1,l.refreshInterval=0,a(e,r,l)),p=(0,t.withMiddleware)(l.u,i)}}]);

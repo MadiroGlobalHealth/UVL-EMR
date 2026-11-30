@@ -1,6 +1,6 @@
 {
   "name": "@madiro/esm-uvl-partograph-app",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "license": "MPL-2.0",
   "private": true,
   "description": "UVL maternity charting: the partograph of the patient's Partograph Reading encounters (WHO alert and action lines, UVL-EMR #498), a side-panel button that opens the Partograph Reading form, and the 24-Hour Surveillance table (UVL-EMR #565)",
@@ -32,7 +32,8 @@
     "react": "18.x",
     "react-dom": "18.x",
     "react-i18next": "16.x",
-    "rxjs": "6.x"
+    "rxjs": "6.x",
+    "swr": "2.x"
   },
   "devDependencies": {
     "@openmrs/esm-framework": "11.0.0",

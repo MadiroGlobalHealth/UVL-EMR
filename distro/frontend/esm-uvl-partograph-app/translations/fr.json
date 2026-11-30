@@ -41,6 +41,7 @@
   "noReadings": "Aucune lecture du partogramme pour cette patiente",
   "noValue": "Aucune valeur saisie",
   "nurseFollowUp": "Suivi d'hospitalisation (infirmier)",
+  "nurseFollowUpWarningsNote": "Les valeurs en rouge sont hors des limites signalées par le formulaire.",
   "oxytocin": "Oxytocine",
   "oxytocinDropsShort": "Gouttes/min",
   "oxytocinUnitsShort": "U/L",

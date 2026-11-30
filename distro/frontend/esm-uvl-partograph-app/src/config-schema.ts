@@ -131,7 +131,7 @@ export const configSchema = {
       _default: [],
       _elements: { _type: Type.UUID },
       _description:
-        'Forms whose encounters are shown (the encounter type is shared with the doctor\'s follow-up). Empty: every form of the encounter type.',
+        'Forms whose encounters are shown (the encounter type is shared with the doctor\'s follow-up). Empty: every form of the encounter type. The rows are labelled as these forms label them, and a value outside the limits of their warnings is highlighted.',
     },
     timePointConcept: concept('Time point of the reading (Matin, Midi, Soir), shown in the column heading'),
     rowConcepts: {
@@ -150,7 +150,8 @@ export const configSchema = {
     gapHours: {
       _type: Type.Number,
       _default: 72,
-      _description: 'Only the current stay is shown: readings before a gap longer than this many hours are left out',
+      _description:
+        "Only the current stay is shown: the newest form's visit. Used only for forms without a visit: readings before a gap longer than this many hours are left out",
     },
   },
   surveillance: {
