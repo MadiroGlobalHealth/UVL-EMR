@@ -150,7 +150,8 @@ export const configSchema = {
     gapHours: {
       _type: Type.Number,
       _default: 72,
-      _description: 'Only the current stay is shown: readings before a gap longer than this many hours are left out',
+      _description:
+        "Only the current stay is shown: the newest form's visit. Used only for forms without a visit: readings before a gap longer than this many hours are left out",
     },
   },
   surveillance: {

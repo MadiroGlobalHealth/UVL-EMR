@@ -1,10 +1,10 @@
-import { openmrsFetch, parseDate, restBaseUrl } from '@openmrs/esm-framework';
+import { parseDate, restBaseUrl } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import { useMemo } from 'react';
 import useSWR from 'swr';
 import type { NurseFollowUpConfig } from '../config-schema';
 import { currentLabour } from '../partograph/partograph-math';
-import { displayValue, type SurveillanceObs } from '../surveillance/surveillance.resource';
+import { displayValue, fetchEveryPage, type SurveillanceObs } from '../surveillance/surveillance.resource';
 import { type NurseFollowUpForm, questionKey, warningsFor } from './nurse-follow-up-form';
 
 export interface NurseFollowUpEncounter {
@@ -12,6 +12,7 @@ export interface NurseFollowUpEncounter {
   encounterDatetime: string;
   encounterType?: { uuid: string };
   form?: { uuid: string } | null;
+  visit?: { uuid: string } | null;
   /** Top-level obs only: the members of a group come under the group's `groupMembers`. */
   obs: Array<SurveillanceObs>;
 }
@@ -31,6 +32,8 @@ export interface NurseFollowUpColumn {
    * arm) is its members joined by " / " in the order of `memberConcepts` ("120 / 80").
    */
   values: Record<string, string>;
+  /** The encounter's visit: the stay the reading belongs to. */
+  visit?: string;
   /**
    * By row concept, the messages of the form's warnings its value sets off (#976): the cell is
    * highlighted. A group row collects those of its members.
@@ -59,13 +62,12 @@ export interface NurseFollowUpTableData {
 }
 
 const obsRepresentation = 'uuid,concept:(uuid,display),value,formFieldPath';
-const representation = `custom:(uuid,encounterDatetime,encounterType:(uuid),form:(uuid),obs:(${obsRepresentation},groupMembers:(${obsRepresentation})))`;
+const representation = `custom:(uuid,encounterDatetime,encounterType:(uuid),form:(uuid),visit:(uuid),obs:(${obsRepresentation},groupMembers:(${obsRepresentation})))`;
 const pageSize = 100;
 
 /**
  * A plain string with `/encounter` and `patient=<uuid>`: the SWR key the patient chart revalidates
- * after a form is saved (`invalidatePatientEncounters`), so a saved reading shows without a reload
- * (#988). `useOpenmrsFetchAll` keys are `useSWRInfinite` keys, which that revalidation skips.
+ * after a form is saved, so a saved reading shows without a reload (#988, see `fetchEveryPage`).
  */
 export function nurseFollowUpUrl(patientUuid: string, encounterTypeUuid: string): string | null {
   if (!patientUuid || !encounterTypeUuid) {
@@ -74,19 +76,23 @@ export function nurseFollowUpUrl(patientUuid: string, encounterTypeUuid: string)
   return `${restBaseUrl}/encounter?patient=${patientUuid}&encounterType=${encounterTypeUuid}&v=${representation}&limit=${pageSize}`;
 }
 
-/** Every page of the encounter search. */
-export async function fetchNurseFollowUpEncounters(url: string): Promise<Array<NurseFollowUpEncounter>> {
-  const encounters: Array<NurseFollowUpEncounter> = [];
-  for (let startIndex = 0; ; startIndex += pageSize) {
-    const { data } = await openmrsFetch<{
-      results?: Array<NurseFollowUpEncounter>;
-      links?: Array<{ rel: string }>;
-    }>(`${url}&startIndex=${startIndex}`);
-    encounters.push(...(data?.results ?? []));
-    if (!data?.links?.some((link) => link.rel === 'next')) {
-      return encounters;
-    }
+/**
+ * The current stay: the forms of the newest form's visit (#988). A time gap is used only when the
+ * newest form has no visit: the gap alone hid forms of the same, still open, visit once a few days
+ * passed without a reading.
+ */
+function currentStay(all: Array<NurseFollowUpColumn>, gapHours: number) {
+  const newest = all.reduce<NurseFollowUpColumn | undefined>(
+    (latest, column) => (!latest || column.time.getTime() > latest.time.getTime() ? column : latest),
+    undefined,
+  );
+  if (!newest?.visit) {
+    return currentLabour(all, gapHours);
   }
+  const readings = all
+    .filter((column) => column.visit === newest.visit)
+    .sort((a, b) => a.time.getTime() - b.time.getTime());
+  return { readings, earlierCount: all.length - readings.length };
 }
 
 /** Group members in the configured order (systolic, then diastolic), as `groupText` writes them. */
@@ -155,8 +161,8 @@ function warnAboutOtherForms(leftOut: Array<NurseFollowUpEncounter>, config: Nur
  * checked against the form's warnings, with the patient's age at the reading's time.
  *
  * Encounters of another type or of another form of the same type (the doctor's follow-up) are left
- * out, since OpenMRS ignores a search filter it does not support. Only the current stay is kept:
- * readings before a gap longer than `gapHours`.
+ * out, since OpenMRS ignores a search filter it does not support. Only the current stay is kept: the
+ * newest form's visit (without a visit, readings before a gap longer than `gapHours` are left out).
  */
 export function toNurseFollowUpTable(
   encounters: Array<NurseFollowUpEncounter>,
@@ -187,6 +193,7 @@ export function toNurseFollowUpTable(
         uuid: encounter.uuid,
         time: parseDate(encounter.encounterDatetime),
         values: {},
+        visit: encounter.visit?.uuid,
         warnings: {},
       };
       const reader = { age: ageAt(column.time), sex };
@@ -227,7 +234,7 @@ export function toNurseFollowUpTable(
     );
   }
 
-  const { readings, earlierCount } = currentLabour(all, config.gapHours);
+  const { readings, earlierCount } = currentStay(all, config.gapHours);
   const columns = [...readings].reverse();
   const order = config.rowConcepts.length ? config.rowConcepts : [...labels.keys()];
   const rows = order
@@ -245,7 +252,7 @@ export function useNurseFollowUp(
 ) {
   const { data, error, isLoading } = useSWR(
     nurseFollowUpUrl(patientUuid, config?.encounterTypeUuid),
-    fetchNurseFollowUpEncounters,
+    fetchEveryPage<NurseFollowUpEncounter>,
   );
   const table = useMemo(
     () => (data && config ? toNurseFollowUpTable(data, config, form, patient) : undefined),

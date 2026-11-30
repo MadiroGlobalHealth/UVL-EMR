@@ -213,6 +213,73 @@ describe('toNurseFollowUpTable', () => {
   });
 });
 
+describe('the current stay (#988)', () => {
+  const inVisit = (enc: NurseFollowUpEncounter, visit: string) => ({ ...enc, visit: { uuid: visit } });
+
+  it("keeps every form of the newest form's visit, however long the gap between them", () => {
+    const table = toNurseFollowUpTable(
+      [
+        inVisit(encounter('day-1', '2026-11-24T21:00:00.000+0000', [obs('spo2', 'SpO2', 97)]), 'this-stay'),
+        inVisit(encounter('day-2', '2026-11-25T06:50:00.000+0000', [obs('spo2', 'SpO2', 96)]), 'this-stay'),
+        // Five days later, more than gapHours (72 h): still the same visit, so the same stay
+        inVisit(encounter('day-7', '2026-11-30T04:30:00.000+0000', [obs('spo2', 'SpO2', 95)]), 'this-stay'),
+      ],
+      nurseFollowUp,
+    );
+
+    expect(table.columns.map((column) => column.uuid)).toEqual(['day-7', 'day-2', 'day-1']);
+    expect(table.earlierCount).toBe(0);
+  });
+
+  it("counts the forms of another visit as a previous stay, even within gapHours", () => {
+    const table = toNurseFollowUpTable(
+      [
+        inVisit(encounter('before', '2026-11-29T08:00:00.000+0000', [obs('spo2', 'SpO2', 97)]), 'previous-stay'),
+        inVisit(encounter('now', '2026-11-30T08:00:00.000+0000', [obs('spo2', 'SpO2', 96)]), 'this-stay'),
+      ],
+      nurseFollowUp,
+    );
+
+    expect(table.columns.map((column) => column.uuid)).toEqual(['now']);
+    expect(table.earlierCount).toBe(1);
+  });
+
+  it('asks for each encounter\'s visit', () => {
+    expect(nurseFollowUpUrl('patient-uuid', 'follow-up-type')).toContain('visit:(uuid)');
+  });
+});
+
+describe('the highlight style (#988)', () => {
+  // Carbon colours every cell grey with these; a highlighted cell must outrank both to show red
+  const carbon = ['.cds--data-table td', '.cds--data-table tbody tr:hover td'];
+  const specificity = (selector: string) => {
+    const ids = (selector.match(/#[\w-]+/g) ?? []).length;
+    const classes = (selector.match(/\.[\w-]+|:(?!:)[\w-]+|\[[^\]]+\]/g) ?? []).length;
+    const elements = selector
+      .replace(/[.#:][\w-]+|\[[^\]]+\]/g, ' ')
+      .split(/[\s>+~]+/)
+      .filter(Boolean).length;
+    return ids * 10000 + classes * 100 + elements;
+  };
+
+  it('outranks the Carbon cell colour, at rest and on hover, and keeps a cue besides colour', async () => {
+    const { compile } = await import('sass-embedded');
+    const css = compile(resolve(__dirname, '../surveillance/surveillance-table.scss'), {
+      loadPaths: [resolve(__dirname, '../../node_modules')],
+    }).css;
+    const rule = css.match(/([^{}]*\.abnormal[^{}]*)\{([^}]*)\}/);
+    const selectors = rule[1].split(',').map((selector) => selector.trim());
+    const atRest = selectors.find((selector) => !selector.includes(':hover'));
+    const onHover = selectors.find((selector) => selector.includes(':hover'));
+
+    expect(specificity(atRest)).toBeGreaterThan(specificity(carbon[0]));
+    expect(specificity(onHover)).toBeGreaterThan(specificity(carbon[1]));
+    expect(rule[2]).toMatch(/color:\s*var\(--cds-text-error/);
+    expect(rule[2]).toMatch(/font-weight:\s*600/);
+    expect(rule[2]).not.toContain('!important');
+  });
+});
+
 describe('with the form (#988)', () => {
   const form = readFormSchema(schema, englishLabels);
 

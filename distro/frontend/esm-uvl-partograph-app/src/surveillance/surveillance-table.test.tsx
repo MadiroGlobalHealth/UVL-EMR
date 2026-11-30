@@ -1,12 +1,14 @@
 import React from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import { useConfig, useOpenmrsFetchAll } from '@openmrs/esm-framework';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { openmrsFetch, useConfig } from '@openmrs/esm-framework';
 import i18next from 'i18next';
+import { mutate, SWRConfig } from 'swr';
 import en from '../../translations/en.json';
 import type { SurveillanceConfig } from '../config-schema';
 import SurveillanceTable from './surveillance-table.component';
 import {
+  fetchEveryPage,
   formatDecimal,
   surveillanceUrl,
   toSurveillanceTable,
@@ -28,7 +30,7 @@ beforeAll(async () => {
 });
 
 const mockUseConfig = vi.mocked(useConfig);
-const mockUseOpenmrsFetchAll = vi.mocked(useOpenmrsFetchAll);
+const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 
 // Synthetic configuration and values: no real concept, patient or staff data.
 const surveillance: SurveillanceConfig = {
@@ -180,29 +182,72 @@ describe('surveillanceUrl', () => {
   });
 });
 
-describe('SurveillanceTable', () => {
-  const withData = (data: Array<SurveillanceEncounter>, config: Partial<SurveillanceConfig> = {}) => {
-    mockUseConfig.mockReturnValue({ surveillance: { ...surveillance, ...config } });
-    mockUseOpenmrsFetchAll.mockReturnValue({ data, isLoading: false, error: undefined } as any);
-  };
+describe('fetchEveryPage', () => {
+  it('follows the next links, page after page', async () => {
+    mockOpenmrsFetch.mockImplementation(((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('startIndex=0')
+          ? { results: ['a', 'b'], links: [{ rel: 'next' }] }
+          : { results: ['c'], links: [{ rel: 'prev' }] },
+      })) as any);
 
-  it('renders nothing for a patient without a 24-hour surveillance form', () => {
+    expect(await fetchEveryPage('/ws/rest/v1/encounter?patient=p&limit=2')).toEqual(['a', 'b', 'c']);
+    expect(mockOpenmrsFetch.mock.calls.map(([url]) => url)).toEqual([
+      '/ws/rest/v1/encounter?patient=p&limit=2&startIndex=0',
+      '/ws/rest/v1/encounter?patient=p&limit=2&startIndex=2',
+    ]);
+  });
+});
+
+describe('SurveillanceTable', () => {
+  let served: Array<SurveillanceEncounter>;
+  const withData = (data: Array<SurveillanceEncounter>, config: Partial<SurveillanceConfig> = {}) => {
+    served = data;
+    mockUseConfig.mockReturnValue({ surveillance: { ...surveillance, ...config } });
+    mockOpenmrsFetch.mockImplementation((() => Promise.resolve({ data: { results: served } })) as any);
+  };
+  // A cache of its own per test; the refresh test uses the shared one, as the patient chart does
+  const renderTable = () =>
+    render(
+      <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+        <SurveillanceTable patientUuid="patient-uuid" />
+      </SWRConfig>,
+    );
+
+  it('renders nothing for a patient without a 24-hour surveillance form', async () => {
     withData([]);
-    const { container } = render(<SurveillanceTable patientUuid="patient-uuid" />);
+    const { container } = renderTable();
+    await waitFor(() => expect(mockOpenmrsFetch).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
 
   it('renders nothing without an encounter type configured', () => {
     withData(encounters, { encounterTypeUuid: '' });
-    const { container } = render(<SurveillanceTable patientUuid="patient-uuid" />);
+    const { container } = renderTable();
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows one column per time point, then the mother and each newborn', () => {
-    withData(encounters);
-    render(<SurveillanceTable patientUuid="patient-uuid" />);
+  it('shows a form saved from the patient chart without a reload (#988)', async () => {
+    withData(encounters.slice(0, 1));
+    // The shared cache, as the patient chart's: a patient of its own so other tests do not touch it
+    render(<SurveillanceTable patientUuid="refresh-patient" />);
+    await screen.findByText('24-hour surveillance');
+    expect(screen.getAllByRole('columnheader')).toHaveLength(2);
 
-    expect(screen.getByText('24-hour surveillance')).toBeInTheDocument();
+    served = encounters;
+    // What the patient chart's form entry does after a save: invalidatePatientEncounters()
+    await act(() =>
+      mutate((key) => typeof key === 'string' && key.includes('/encounter') && key.includes('patient=refresh-patient')),
+    );
+
+    await waitFor(() => expect(screen.getAllByRole('columnheader')).toHaveLength(3));
+  });
+
+  it('shows one column per time point, then the mother and each newborn', async () => {
+    withData(encounters);
+    renderTable();
+
+    expect(await screen.findByText('24-hour surveillance')).toBeInTheDocument();
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
     expect(headers).toEqual(['Time point', '30 min05/11 08:30', '1 h05/11 09:00']);
 
@@ -233,7 +278,7 @@ describe('SurveillanceTable', () => {
       await i18n.instance.changeLanguage('en');
     });
 
-    it('writes decimals with a comma (#752)', () => {
+    it('writes decimals with a comma (#752)', async () => {
       withData([
         {
           uuid: 'at-2h',
@@ -242,7 +287,8 @@ describe('SurveillanceTable', () => {
           obs: [obs('time-point', 'Time point', { uuid: 'two-hours', display: '2 h' }), obs('temperature', 'Temp', 36.8)],
         },
       ], { motherConcepts: ['temperature'] });
-      render(<SurveillanceTable patientUuid="patient-uuid" />);
+      renderTable();
+      await screen.findByText('Temp');
 
       const temperature = screen.getAllByRole('row').find((row) => row.textContent?.startsWith('Temp'));
       expect(within(temperature).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Temp', '36,8']);

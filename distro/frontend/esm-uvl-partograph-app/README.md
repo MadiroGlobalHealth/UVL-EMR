@@ -240,7 +240,7 @@ Configuration under `@madiro/uvl-partograph` → `nurseFollowUp`:
 | `timePointConcept` | `''` | Time point question; its answer heads each column |
 | `rowConcepts` | `[]` | Rows in order: a top-level value, or an obs group whose members are joined by « / ». Empty: every top-level obs |
 | `memberConcepts` | `[]` | Order of a group's members (systolic, diastolic). Empty: the server's order |
-| `gapHours` | 72 | A longer gap between forms starts a new stay; the earlier forms are left out and counted |
+| `gapHours` | 72 | Since #988 used only for forms without a visit: a longer gap between forms starts a new stay. The current stay is otherwise the newest form's visit (see below) |
 
 Data: the same encounter request as the surveillance table, plus `form:(uuid)`, every page.
 No card while loading, without `encounterTypeUuid`, or for a patient without a form with a
@@ -255,7 +255,14 @@ Since [#988](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/988) (`1.7.0`)
   `/encounter` and `patient=<uuid>`). `useOpenmrsFetchAll` keys are `useSWRInfinite` keys, which that
   revalidation skips: the card showed a new reading only after a reload. `swr` is a peer dependency,
   so the module shares the patient chart's SWR cache; bundled on its own, it would have its own cache
-  and never see the revalidation.
+  and never see the revalidation. The 24-hour surveillance table reads its encounters the same way
+  (`fetchEveryPage`, `src/surveillance/surveillance.resource.ts`): it had never redrawn after a save
+  either, as its form is not opened from a button of this module. The partograph and anaesthesia
+  charts keep their own save events (their buttons open their forms).
+- **Current stay = the newest form's visit.** The forms of the newest form's visit are shown; those
+  of other visits are counted as « séjour précédent ». The 72-hour gap of #977 alone hid forms of the
+  same open visit once a few days passed without a reading; it now applies only to forms without a
+  visit.
 - **Column time.** The reading's time is the encounter's date and time, which the form's own
   « Date et heure du suivi » question sets (`type: encounterDatetime`; the form has no other time).
   Left as prefilled, the form engine sends no date and the server dates the encounter when it is
@@ -268,8 +275,10 @@ Since [#988](https://github.com/MadiroGlobalHealth/UVL-EMR/issues/988) (`1.7.0`)
   `warnsWhenExpression` validators of its question (for a blood pressure, each member against the
   question of that member in that arm's group) with the framework's expression evaluator, as the form
   does: `myValue`, `age` (whole years, at the reading's time rather than today), `sex` and `isEmpty`.
-  A value that sets one off is in red, with the warnings' messages as its tooltip, and a note under the
-  title says what red means. The limits therefore live only in the form JSON (#976); change them there.
+  A value that sets one off is in red (`--cds-text-error`), bold and dotted-underlined, with the
+  warnings' messages as its tooltip, and a note under the title says what red means. The selectors
+  (`.tableWrapper td.abnormal`, and with `tbody tr:hover`) outrank Carbon's grey
+  `.cds--data-table td` and its hover rule, without `!important`. The limits therefore live only in the form JSON (#976); change them there.
 
 ## Anaesthesia monitoring chart
 

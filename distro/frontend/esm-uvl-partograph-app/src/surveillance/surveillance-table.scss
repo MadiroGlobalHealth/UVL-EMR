@@ -45,8 +45,14 @@
   color: vars.$text-02;
 }
 
-// A value outside the limits its form warns about (nurse follow-up, #988)
-.abnormal {
-  color: vars.$danger;
+// A value outside the limits its form warns about (nurse follow-up, #988). Carbon colours every cell
+// with `.cds--data-table td` (0,1,1) and, on hover, `.cds--data-table tbody tr:hover td` (0,2,3): these
+// selectors outrank both, so the red shows. Bold and a dotted underline (the tooltip has the warning)
+// mark it without relying on colour.
+.tableWrapper td.abnormal,
+.tableWrapper tbody tr:hover td.abnormal {
+  color: var(--cds-text-error, #{vars.$danger});
   font-weight: 600;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
 }
