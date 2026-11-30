@@ -5,10 +5,10 @@ commit CI run 12863 published), with the form engine library it bundles,
 `@openmrs/esm-form-engine-lib` 5.0.1-pre.2754 (source `88459d3`), patched with fixes that are
 not released upstream yet. Only the built module is here; the sources are:
 
-- library: `jnsereko/openmrs-esm-form-engine-lib`, branch `uvl/5.0.1-pre.2754-880` (on top of `-863`, `-841`, `-768`, `uvl/5.0.1-pre.2754-759`, `-751`,
+- library: `jnsereko/openmrs-esm-form-engine-lib`, branch `uvl/5.0.1-pre.2754-841-edit` (on top of `-880`, `-863`, `-841`, `-768`, `uvl/5.0.1-pre.2754-759`, `-751`,
   `-725`, `-723`, `-719`, `-691` and `-677`);
-- app: `jnsereko/openmrs-esm-patient-chart`, branch `uvl/form-engine-13.0.2-pre.12863-880`
-  (on top of `-863`, `-841`, `-768`, `-759`, `-751`, `-725`, `-723`, `-719`, `-691` and `-677`: the English keys, the version, since
+- app: `jnsereko/openmrs-esm-patient-chart`, branch `uvl/form-engine-13.0.2-pre.12863-841-edit`
+  (on top of `-880`, `-863`, `-841`, `-768`, `-759`, `-751`, `-725`, `-723`, `-719`, `-691` and `-677`: the English keys, the version, since
   #691 the config key `sessionLocationEncounterTypes` passed on to the library, and since #759 the
   config key `excludedProviderIdentifiers` the library reads).
 
@@ -31,6 +31,7 @@ not released upstream yet. Only the built module is here; the sources are:
 | #841 | A new encounter dated by the form's own date question (Inpatient Follow-up, IPD Monitoring, Partograph Reading, Anaesthesia Monitoring) is filed at the visit's start when it falls before it on the visit's first day (a date-only picker gives 00:00), and at the visit's stop when it falls after it on the day the visit stopped; the server refuses an encounter outside its visit's window (`Encounter.datetimeShouldBeInVisitDatesRange`, HTTP 400; the bounds themselves are accepted). A date on another day is kept. A form saved into a visit ended meanwhile (#677) was filed at the visit's start and is now filed at its stop. The server's refusal reads « La date du formulaire est en dehors de sa visite … » (key `encounterDatetimeOutsideVisit`, French in the frontend config) instead of its English sentence (`.uvl.16`) | none yet |
 | #863 | A section whose schema sets `isExpanded` to false (boolean or the string "false") opens collapsed, and opens on a click on its title. It followed only the form-level flag (`useState(isFormExpanded)`), so `isExpanded: "false"` had no effect. Only a change of the form-level « collapse all / expand all » toggle overrides the section's own state afterwards, so the toggle still closes and opens every section, this one included; a section that says nothing, or true, opens as the form-level state says, as before. A save blocked by an invalid field opens the collapsed section that holds the first invalid field before scrolling to it (window event `openmrs:form-reveal-field`, sent by `revealInvalidFields`, #577): a field in a collapsed section cannot be scrolled to or focused. A click on a section title is now mirrored in the section's state (`onHeadingClick`). The page-level collapse (click on the page title) is unchanged (`.uvl.17`) | none yet |
 | #880 | A form's validator expressions (`js_expression`) can see the visit: `visit` was always empty in them, because the validators were handed only the patient and the mode. A new helper `isBeforeVisitStart(date)` is true when a date-time is before the visit's start, to the minute (a date-time question has no seconds); false with no visit. The anaesthesia monitoring form uses it to refuse an intervention time before the visit start with a sentence, since the engine (#841) otherwise files the encounter at the visit's start without saying so (`.uvl.18`) | none yet |
+| #841 | An edited encounter whose date question was changed is brought into its visit's window as a new one is (#841, `.uvl.16`): before the visit's start on its first day it is filed at the start, after its stop on the day it stopped at the stop. A date-time question has no seconds, so in a visit entered after the fact that starts and stops at the same second no typed time was inside it, and the edit was refused (`Encounter.datetimeShouldBeInVisitDatesRange`, HTTP 400). An edited encounter whose date question was not changed keeps its stored date, even outside its visit. A date on another day is kept and refused with the message `encounterDatetimeOutsideVisit`; the form stays open (`.uvl.19`) | none yet |
 
 UVL lists Admission, Transfer, Transfer Request (the « Ward Admission » form) and Discharge in
 `sessionLocationEncounterTypes`: these are recorded at the ward the user works in. Every other UVL
@@ -62,11 +63,11 @@ To rebuild, with Node 22:
 
 ```sh
 # library
-cd openmrs-esm-form-engine-lib          # branch uvl/5.0.1-pre.2754-863
+cd openmrs-esm-form-engine-lib          # branch uvl/5.0.1-pre.2754-841-edit
 yarn install --immutable && yarn test && yarn build
 
 # app, bundling that library build
-cd openmrs-esm-patient-chart            # branch uvl/form-engine-13.0.2-pre.12863-863
+cd openmrs-esm-patient-chart            # branch uvl/form-engine-13.0.2-pre.12863-841-edit
 yarn install --immutable
 rsync -a --delete ../openmrs-esm-form-engine-lib/dist/ node_modules/@openmrs/esm-form-engine-lib/dist/
 # the library's types are its src/ (package.json "types"): without it the app build fails on the new props
@@ -78,6 +79,11 @@ rm -rf dist && yarn build
 
 then copy `dist/` (without `*.map`) here. Bump the `.uvl.N` suffix of `version` with each change:
 the assembled directory is named after it, which is what breaks browser caches.
+
+Build the app in the same checkout folder as the previous release: the chunks' module ids depend
+on the folder's path, so a build from another folder renumbers about twenty chunks with no change
+of code. `.uvl.19` was built in the folder `.uvl.18` was built in, and only the changed chunk,
+the entry file and `routes.json` differ.
 
 When the patient-chart apps move to a build whose form engine library contains the fix, pin it in
 `spa-assemble-config.json`, remove the tarball step from `distro/pom.xml` and delete this

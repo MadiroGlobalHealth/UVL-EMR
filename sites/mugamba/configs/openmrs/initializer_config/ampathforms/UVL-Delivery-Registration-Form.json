@@ -61,57 +61,6 @@
           "isExpanded": "true",
           "questions": [
             {
-              "label": "Delivery Performed By",
-              "type": "encounterProvider",
-              "id": "encProvider",
-              "required": true,
-              "questionOptions": {
-                "isSearchable": "true",
-                "rendering": "ui-select-extended"
-              }
-            },
-            {
-              "label": "Performed By (Profession)",
-              "type": "obs",
-              "id": "deliveryPerformedByRole",
-              "questionOptions": {
-                "rendering": "radio",
-                "concept": "0c26bb7d-11e0-4d5b-9238-b645f924f29d",
-                "answers": [
-                  {
-                    "concept": "31c7d379-1191-4823-a970-fdf665792362"
-                  },
-                  {
-                    "concept": "331be736-309d-4e28-939f-efbd317ba431"
-                  },
-                  {
-                    "concept": "96e75bb2-8f26-4a10-99f8-7af041672b62"
-                  },
-                  {
-                    "concept": "b5c4b807-d3de-40cd-aae9-178df9b40535"
-                  }
-                ]
-              }
-            },
-            {
-              "label": "Doctor Called (time)",
-              "type": "obs",
-              "id": "doctorCalledAt",
-              "questionOptions": {
-                "rendering": "datetime",
-                "concept": "e828f49d-d47c-4774-94bc-56c60712be88"
-              }
-            },
-            {
-              "label": "Doctor Arrived (time)",
-              "type": "obs",
-              "id": "doctorArrivedAt",
-              "questionOptions": {
-                "rendering": "datetime",
-                "concept": "16f8d29e-75bb-41ae-9592-ee7bf4f80523"
-              }
-            },
-            {
               "label": "Mode of Delivery",
               "type": "obs",
               "id": "deliveryMode",
@@ -215,6 +164,69 @@
               }
             },
             {
+              "label": "Placenta Weight (g)",
+              "type": "obs",
+              "id": "placentaWeight",
+              "questionOptions": {
+                "rendering": "number",
+                "concept": "3614f37e-8574-4ac3-88f7-37a26747bb25",
+                "min": "0",
+                "max": "2000",
+                "disallowDecimals": true
+              }
+            },
+            {
+              "label": "Placental Anomalies",
+              "type": "obs",
+              "id": "placentalAnomalies",
+              "questionOptions": {
+                "rendering": "textarea",
+                "concept": "fc4877d6-4976-4e2a-8dca-6e4abbb30bc9"
+              }
+            },
+            {
+              "label": "Description",
+              "type": "obs",
+              "id": "deliveryDescription",
+              "questionOptions": {
+                "rendering": "textarea",
+                "concept": "6424784e-dbe3-4122-a1c5-5e7c908e724b"
+              }
+            },
+            {
+              "label": "Performed By (Profession)",
+              "type": "obs",
+              "id": "deliveryPerformedByRole",
+              "questionOptions": {
+                "rendering": "radio",
+                "concept": "0c26bb7d-11e0-4d5b-9238-b645f924f29d",
+                "answers": [
+                  {
+                    "concept": "31c7d379-1191-4823-a970-fdf665792362"
+                  },
+                  {
+                    "concept": "331be736-309d-4e28-939f-efbd317ba431"
+                  },
+                  {
+                    "concept": "96e75bb2-8f26-4a10-99f8-7af041672b62"
+                  },
+                  {
+                    "concept": "b5c4b807-d3de-40cd-aae9-178df9b40535"
+                  }
+                ]
+              }
+            },
+            {
+              "label": "Delivery Performed By",
+              "type": "encounterProvider",
+              "id": "encProvider",
+              "required": true,
+              "questionOptions": {
+                "isSearchable": "true",
+                "rendering": "ui-select-extended"
+              }
+            },
+            {
               "label": "Delivery Procedures",
               "type": "obs",
               "id": "deliveryProcedures",
@@ -292,36 +304,6 @@
                     "concept": "67c9c3d1-9829-41b0-9603-ea81e3963a4f"
                   }
                 ]
-              }
-            },
-            {
-              "label": "Placenta Weight (g)",
-              "type": "obs",
-              "id": "placentaWeight",
-              "questionOptions": {
-                "rendering": "number",
-                "concept": "3614f37e-8574-4ac3-88f7-37a26747bb25",
-                "min": "0",
-                "max": "2000",
-                "disallowDecimals": true
-              }
-            },
-            {
-              "label": "Placental Anomalies",
-              "type": "obs",
-              "id": "placentalAnomalies",
-              "questionOptions": {
-                "rendering": "textarea",
-                "concept": "fc4877d6-4976-4e2a-8dca-6e4abbb30bc9"
-              }
-            },
-            {
-              "label": "Description",
-              "type": "obs",
-              "id": "deliveryDescription",
-              "questionOptions": {
-                "rendering": "textarea",
-                "concept": "6424784e-dbe3-4122-a1c5-5e7c908e724b"
               }
             }
           ]
