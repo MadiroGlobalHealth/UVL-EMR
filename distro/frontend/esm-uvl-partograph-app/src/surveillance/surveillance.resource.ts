@@ -1,5 +1,6 @@
-import { parseDate, restBaseUrl, useOpenmrsFetchAll } from '@openmrs/esm-framework';
+import { openmrsFetch, parseDate, restBaseUrl } from '@openmrs/esm-framework';
 import { useMemo } from 'react';
+import useSWR from 'swr';
 import type { SurveillanceConfig } from '../config-schema';
 import { currentLabour } from '../partograph/partograph-math';
 
@@ -46,6 +47,30 @@ export interface SurveillanceTableData {
 const obsRepresentation = 'uuid,concept:(uuid,display),value,formFieldPath';
 const representation = `custom:(uuid,encounterDatetime,encounterType:(uuid),obs:(${obsRepresentation},groupMembers:(${obsRepresentation})))`;
 
+/**
+ * Every page of an OpenMRS search, for `useSWR` under the search's own URL (#988).
+ *
+ * The cards read a patient's encounters under that plain URL, which holds `/encounter` and
+ * `patient=<uuid>`: the key the patient chart revalidates after it saves a form
+ * (`invalidatePatientEncounters`), so a saved form shows without a reload. `useOpenmrsFetchAll` keys
+ * are `useSWRInfinite` keys, which that revalidation skips. `swr` is a shared peer dependency, so the
+ * cache is the patient chart's.
+ */
+export async function fetchEveryPage<T>(url: string): Promise<Array<T>> {
+  const results: Array<T> = [];
+  for (;;) {
+    const { data } = await openmrsFetch<{ results?: Array<T>; links?: Array<{ rel: string }> }>(
+      `${url}&startIndex=${results.length}`,
+    );
+    const page = data?.results ?? [];
+    results.push(...page);
+    if (!page.length || !data?.links?.some((link) => link.rel === 'next')) {
+      return results;
+    }
+  }
+}
+
+/** A plain string, the SWR key: see `fetchEveryPage`. */
 export function surveillanceUrl(patientUuid: string, encounterTypeUuid: string): string | null {
   if (!patientUuid || !encounterTypeUuid) {
     return null;
@@ -184,8 +209,9 @@ export function toSurveillanceTable(
 }
 
 export function useSurveillance(patientUuid: string, config: SurveillanceConfig) {
-  const { data, error, isLoading } = useOpenmrsFetchAll<SurveillanceEncounter>(
+  const { data, error, isLoading } = useSWR(
     surveillanceUrl(patientUuid, config.encounterTypeUuid),
+    fetchEveryPage<SurveillanceEncounter>,
   );
   const table = useMemo(() => (data ? toSurveillanceTable(data, config) : undefined), [data, config]);
   return { table, error, isLoading };

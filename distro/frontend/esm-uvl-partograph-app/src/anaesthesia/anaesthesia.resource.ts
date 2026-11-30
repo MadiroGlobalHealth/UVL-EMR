@@ -14,6 +14,7 @@ export interface AnaesthesiaEncounter {
   uuid: string;
   encounterDatetime: string;
   encounterType?: { uuid: string };
+  form?: { uuid: string } | null;
   obs: Array<RawObs>;
 }
 
@@ -27,7 +28,7 @@ export interface AnaesthesiaReading {
 }
 
 const member = 'uuid,concept:(uuid),value';
-const representation = `custom:(uuid,encounterDatetime,encounterType:(uuid),obs:(${member},groupMembers:(${member})))`;
+const representation = `custom:(uuid,encounterDatetime,encounterType:(uuid),form:(uuid),obs:(${member},groupMembers:(${member})))`;
 
 export function anaesthesiaUrl(patientUuid: string, encounterTypeUuid: string): string | null {
   if (!patientUuid || !encounterTypeUuid) {
@@ -92,6 +93,51 @@ export function toAnaesthesiaReadings(
 }
 
 /**
+ * The encounter the side-panel button reopens, so the next reading goes into the same record as the
+ * ones before it: the latest encounter of the button's form (`readingFormUuid`) whose last reading,
+ * or its own time, is within `gapHours` of now (the current operation) and that still has a free
+ * reading (fewer than `readingsPerForm` groups saved). Undefined, and so a new encounter, otherwise,
+ * and always for a one-reading form.
+ */
+export function encounterToContinue(
+  encounters: Array<AnaesthesiaEncounter> | undefined,
+  config: Pick<
+    AnaesthesiaConfig,
+    'encounterTypeUuid' | 'readingGroupConcept' | 'readingTimeConcept' | 'readingFormUuid' | 'readingsPerForm' | 'gapHours'
+  >,
+  now: Date = new Date(),
+): string | undefined {
+  if (!encounters?.length || !config.readingFormUuid || !(config.readingsPerForm > 1)) {
+    return undefined;
+  }
+  let latest: { uuid: string; at: number; groups: number } | undefined;
+  for (const encounter of encounters) {
+    if (encounter.form?.uuid !== config.readingFormUuid) {
+      continue;
+    }
+    if (encounter.encounterType && encounter.encounterType.uuid !== config.encounterTypeUuid) {
+      continue;
+    }
+    const groups = (encounter.obs ?? []).filter((obs) => obs.concept?.uuid === config.readingGroupConcept);
+    let at = parseDate(encounter.encounterDatetime).getTime();
+    for (const group of groups) {
+      for (const obs of group.groupMembers ?? []) {
+        if (obs.concept?.uuid === config.readingTimeConcept && obs.value) {
+          at = Math.max(at, parseDate(String(obs.value)).getTime());
+        }
+      }
+    }
+    if (!latest || at > latest.at) {
+      latest = { uuid: encounter.uuid, at, groups: groups.length };
+    }
+  }
+  if (!latest || now.getTime() - latest.at > config.gapHours * 3600 * 1000 || latest.groups >= config.readingsPerForm) {
+    return undefined;
+  }
+  return latest.uuid;
+}
+
+/**
  * Sent when the side-panel button's form saves a reading, so the chart reloads: the form engine only
  * revalidates SWR keys that are plain strings, and `useOpenmrsFetchAll` keys are not (see the
  * partograph's event of the same kind, #825).
@@ -104,7 +150,7 @@ export function notifyAnaesthesiaSaved(patientUuid: string) {
 
 export function useAnaesthesiaReadings(patientUuid: string, config: AnaesthesiaConfig) {
   const { data, error, isLoading, mutate } = useOpenmrsFetchAll<AnaesthesiaEncounter>(
-    anaesthesiaUrl(patientUuid, config.encounterTypeUuid),
+    anaesthesiaUrl(patientUuid, config?.encounterTypeUuid),
   );
 
   useEffect(() => {
@@ -118,5 +164,5 @@ export function useAnaesthesiaReadings(patientUuid: string, config: AnaesthesiaC
   }, [patientUuid, mutate]);
 
   const readings = useMemo(() => (data ? toAnaesthesiaReadings(data, config) : undefined), [data, config]);
-  return { readings, error, isLoading };
+  return { encounters: data, readings, error, isLoading };
 }

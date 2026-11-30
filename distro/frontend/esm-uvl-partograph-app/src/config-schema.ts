@@ -51,7 +51,13 @@ export const configSchema = {
       _type: Type.UUID,
       _default: '',
       _description:
-        'Form opened by the "Anaesthesia reading" button of the patient chart\'s side panel (one reading per encounter). Without it the button is not shown.',
+        'Form opened by the "Anaesthesia" button of the patient chart\'s side panel. Without it the button is not shown.',
+    },
+    readingsPerForm: {
+      _type: Type.Number,
+      _default: 1,
+      _description:
+        'Readings that one encounter of readingFormUuid holds. 1: each click opens a new encounter. More: the button reopens that form\'s encounter of the current operation while it has a free reading, and opens a new one after',
     },
     gapHours: {
       _type: Type.Number,
@@ -125,7 +131,7 @@ export const configSchema = {
       _default: [],
       _elements: { _type: Type.UUID },
       _description:
-        'Forms whose encounters are shown (the encounter type is shared with the doctor\'s follow-up). Empty: every form of the encounter type.',
+        'Forms whose encounters are shown (the encounter type is shared with the doctor\'s follow-up). Empty: every form of the encounter type. The rows are labelled as these forms label them, and a value outside the limits of their warnings is highlighted.',
     },
     timePointConcept: concept('Time point of the reading (Matin, Midi, Soir), shown in the column heading'),
     rowConcepts: {
@@ -144,7 +150,8 @@ export const configSchema = {
     gapHours: {
       _type: Type.Number,
       _default: 72,
-      _description: 'Only the current stay is shown: readings before a gap longer than this many hours are left out',
+      _description:
+        "Only the current stay is shown: the newest form's visit. Used only for forms without a visit: readings before a gap longer than this many hours are left out",
     },
   },
   surveillance: {
@@ -218,6 +225,7 @@ export interface AnaesthesiaConfig {
   readingTimeConcept: string;
   concepts: AnaesthesiaConcepts;
   readingFormUuid: string;
+  readingsPerForm: number;
   gapHours: number;
   minimumHours: number;
 }
