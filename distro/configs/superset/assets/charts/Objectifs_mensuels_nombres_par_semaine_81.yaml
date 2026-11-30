@@ -1,0 +1,69 @@
+slice_name: "Objectifs mensuels \u2013 nombres par semaine"
+description: "Enregistrements, accouchements, consultations pr\xE9natales et comptes\
+  \ rendus op\xE9ratoires par semaine (dernier trimestre)."
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  datasource: 59__table
+  viz_type: echarts_timeseries_bar
+  x_axis: DEBUT
+  time_grain_sqla: P1W
+  metrics:
+  - expressionType: SQL
+    sqlExpression: MAX("NUMERATEUR")
+    label: Nombre
+    hasCustomLabel: true
+    optionName: metric_nombre
+  groupby:
+  - MESURE
+  adhoc_filters:
+  - clause: WHERE
+    subject: DEBUT
+    operator: TEMPORAL_RANGE
+    comparator: Last quarter
+    expressionType: SIMPLE
+    filterOptionName: filter_time_debut
+  - clause: WHERE
+    subject: GRAIN
+    operator: ==
+    operatorId: EQUALS
+    comparator: Semaine
+    expressionType: SIMPLE
+    isExtra: false
+    isNew: false
+    filterOptionName: filter_grain_Semaine
+  - clause: WHERE
+    subject: ORDRE
+    operator: IN
+    operatorId: IN
+    comparator:
+    - 1
+    - 8
+    - 9
+    - 10
+    expressionType: SIMPLE
+    isExtra: false
+    isNew: false
+    filterOptionName: filter_ordre
+  row_limit: 10000
+  truncate_metric: true
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: smart_date
+  y_axis_format: ',d'
+  show_value: false
+  stack: null
+  rich_tooltip: true
+  order_desc: true
+  comparison_type: values
+  annotation_layers: []
+  extra_form_data: {}
+  dashboards:
+  - 8
+query_context: null
+cache_timeout: null
+uuid: 4bf6465d-1e71-42c2-bd52-5dc70f15fd70
+version: 1.0.0
+dataset_uuid: af020383-40b2-4e59-957e-a884b027012f

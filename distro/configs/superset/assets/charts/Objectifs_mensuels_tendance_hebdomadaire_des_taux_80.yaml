@@ -1,0 +1,76 @@
+slice_name: "Objectifs mensuels \u2013 tendance hebdomadaire des taux (%)"
+description: "Taux par semaine sur le dernier trimestre (objectifs mesur\xE9s par\
+  \ un taux)."
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_line
+params:
+  datasource: 59__table
+  viz_type: echarts_timeseries_line
+  x_axis: DEBUT
+  time_grain_sqla: P1W
+  metrics:
+  - expressionType: SQL
+    sqlExpression: MAX("VALEUR")
+    label: Valeur (%)
+    hasCustomLabel: true
+    optionName: metric_valeur
+  groupby:
+  - SERVICE
+  adhoc_filters:
+  - clause: WHERE
+    subject: DEBUT
+    operator: TEMPORAL_RANGE
+    comparator: Last quarter
+    expressionType: SIMPLE
+    filterOptionName: filter_time_debut
+  - clause: WHERE
+    subject: GRAIN
+    operator: ==
+    operatorId: EQUALS
+    comparator: Semaine
+    expressionType: SIMPLE
+    isExtra: false
+    isNew: false
+    filterOptionName: filter_grain_Semaine
+  - clause: WHERE
+    subject: ORDRE
+    operator: IN
+    operatorId: IN
+    comparator:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 12
+    - 13
+    expressionType: SIMPLE
+    isExtra: false
+    isNew: false
+    filterOptionName: filter_ordre
+  row_limit: 10000
+  truncate_metric: true
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: smart_date
+  y_axis_format: ',.0f'
+  y_axis_bounds:
+  - 0
+  - 100
+  markerEnabled: true
+  markerSize: 6
+  rich_tooltip: true
+  tooltipTimeFormat: smart_date
+  order_desc: true
+  comparison_type: values
+  annotation_layers: []
+  extra_form_data: {}
+  dashboards:
+  - 8
+query_context: null
+cache_timeout: null
+uuid: fc8be1f7-d3eb-4d7a-8609-870944824ded
+version: 1.0.0
+dataset_uuid: af020383-40b2-4e59-957e-a884b027012f
