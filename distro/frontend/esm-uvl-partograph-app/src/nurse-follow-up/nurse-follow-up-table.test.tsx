@@ -378,11 +378,30 @@ describe("the nurse form's own warnings", () => {
       expect([59, 60, 89, 90].map((value) => flagged(member(arm, 1), value))).toEqual([true, false, false, true]);
     }
     const spo2 = rowConcepts.oxygenSaturation.questionOptions.concept;
-    expect([91, 92].map((value) => flagged(spo2, value))).toEqual([true, false]);
+    expect([97, 98].map((value) => flagged(spo2, value))).toEqual([true, false]);
     const rr = rowConcepts.respiratoryRate.questionOptions.concept;
-    expect([11, 12, 20, 21].map((value) => flagged(rr, value))).toEqual([true, false, false, true]);
+    expect([15, 16, 20, 21].map((value) => flagged(rr, value))).toEqual([true, false, false, true]);
     expect([29, 30, 60, 61].map((value) => flagged(rr, value, 0))).toEqual([true, false, false, true]);
     expect(flagged(rowConcepts.temperature.questionOptions.concept, 41)).toBe(false);
+  });
+
+  it('state the same limits as the hint under the field (#996)', () => {
+    const numbers = (text: string): Array<string> => text.match(/\d+/g) ?? [];
+    const withHint = nurseForm.pages
+      .flatMap((page) => page.sections)
+      .flatMap((section) => section.questions)
+      .filter((question) => question.questionInfo);
+    expect(withHint.map((question) => question.id)).toEqual(['respiratoryRate', 'oxygenSaturation']);
+    for (const question of withHint) {
+      const messages = form.warnings[question.questionOptions.concept].map((warning) => warning.message);
+      // Every number of the hint is stated by one of the warnings (English part of the message)
+      expect(
+        messages.some((message) => {
+          const limits = numbers(message.split(' / ')[1]);
+          return numbers(question.questionInfo).every((limit) => limits.includes(limit));
+        }),
+      ).toBe(true);
+    }
   });
 });
 
