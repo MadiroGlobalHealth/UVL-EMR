@@ -129,6 +129,12 @@
        so core refused the basket's order. Nurse inherits Help Nurse, so Midwife, Doctor and
        the rest keep what they had. Same limit as above: the privilege is per order, not per
        act.
+     - Lab Technician places test orders (#993): the Laboratory app's « Ajouter une demande
+       d'examen » opens the same order basket, which posts a new encounter carrying the orders.
+       Core saves a new encounter only with `Add Encounters` (`Edit Encounters` covers an
+       existing one), and the role held every other privilege of the basket's save but not
+       that one, so the save was refused with « Privileges required: Add Encounters » (UAT
+       2026-11-30).
 
  10. Only administrators see System Administration. The site frontend config shows
      `@openmrs/esm-system-admin-app` (the « Administration du système » app menu entry) only
@@ -230,6 +236,7 @@ Map<String, List<String>> requiredOf = [
         'Dentist'           : saveConsultation,
         'Pharmacist'        : stockReports + basketLookups,
         'Central Pharmacist': stockReports,
+        'Lab Technician'    : placeOrders,
         'X-Ray Technician'  : ['Add Orders', 'Edit Orders', 'Edit Encounters'],
 ]
 

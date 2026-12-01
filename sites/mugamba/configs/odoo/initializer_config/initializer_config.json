@@ -61,6 +61,11 @@
             "field_rules": {}
         },
         {
+            "model_name": "res.country.state",
+            "folder": "country_states",
+            "field_rules": {}
+        },
+        {
             "model_name": "product.product",
             "folder": "product_tags",
             "field_rules": {

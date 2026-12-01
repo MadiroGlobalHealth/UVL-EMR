@@ -413,6 +413,23 @@ Fails the build on a Keycloak openmrs client role or an inherited role that
               </scripts>
             </configuration>
           </execution>
+          <execution>
+            <!--
+              Fails the build when a province of the OpenMRS address hierarchy has no Odoo
+              province of the same name, which leaves the customer the billing bridge creates
+              without one (#995). See the script.
+            -->
+            <id>Check the Odoo provinces</id>
+            <goals>
+              <goal>execute</goal>
+            </goals>
+            <phase>prepare-package</phase>
+            <configuration>
+              <scripts>
+                <script>file://${project.basedir}/../../scripts/check-odoo-provinces.groovy</script>
+              </scripts>
+            </configuration>
+          </execution>
         </executions>
         <dependencies>
           <!-- Same Groovy line as the bundled-docker profile's groovy-templates. -->
