@@ -258,6 +258,7 @@ position:
     - TAB-m6-rapports
     - TAB-m6-consultations
     - TAB-m6-diagnostics
+    - TAB-m6-bloc
     - TAB-m6-registres
     - TAB-m6-usage
     - TAB-m6-qualite
@@ -1267,6 +1268,113 @@ position:
       sliceName: "Contr\xF4le qualit\xE9 \u2013 consultations hors des 4 services\
         \ (Fiche 15)"
       uuid: bb338338-18b3-44f2-afd4-6935942556ec
+  TAB-m6-bloc:
+    type: TAB
+    id: TAB-m6-bloc
+    children:
+    - ROW-m6-bloc-n
+    - ROW-m6-bloc-ane
+    - ROW-m6-bloc-act
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    meta:
+      text: "Bloc op\xE9ratoire"
+      defaultText: Tab title
+      placeholder: Tab title
+  ROW-m6-bloc-n:
+    type: ROW
+    id: ROW-m6-bloc-n
+    children:
+    - MARKDOWN-m6-bloc-n
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-bloc
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-m6-bloc-n:
+    type: MARKDOWN
+    id: MARKDOWN-m6-bloc-n
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-bloc
+    - ROW-m6-bloc-n
+    meta:
+      code: "**Fiche 10 : bloc op\xE9ratoire (types d'anesth\xE9sie et actes).** Une\
+        \ op\xE9ration = un protocole op\xE9ratoire (sinon, dans une visite sans protocole,\
+        \ le compte rendu d'anesth\xE9sie). Type = celui coch\xE9 sur le protocole ou\
+        \ le compte rendu, pas le type pr\xE9vu de la fiche pr\xE9-op\xE9ratoire; plusieurs\
+        \ types: g\xE9n\xE9rale, puis r\xE9gionale, puis locale; s\xE9dation seule =\
+        \ ANE499. Avec anesth. = anesth\xE9sie donn\xE9e par un anesth\xE9siste. Programm\xE9\
+        \ / Urgence = indication de la fiche pr\xE9-op\xE9ratoire, sinon c\xE9sarienne\
+        \ programm\xE9e ou non. Actes = commandes de type Proc\xE9dure des visites avec\
+        \ une op\xE9ration (hors consultations, imagerie et ANE4xx), aussi compt\xE9\
+        s dans la Fiche 5. Non enregistr\xE9: d\xE9c\xE8s durant l'acte (colonne vide).\
+        \ Filtre : mois."
+      height: 22
+      width: 12
+  ROW-m6-bloc-ane:
+    type: ROW
+    id: ROW-m6-bloc-ane
+    children:
+    - CHART-m6-bloc-ane
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-bloc
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-m6-bloc-ane:
+    type: CHART
+    id: CHART-m6-bloc-ane
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-bloc
+    - ROW-m6-bloc-ane
+    meta:
+      chartId: 82
+      width: 12
+      height: 50
+      sliceName: "Fiche 10 \u2013 Bloc op\xE9ratoire : types d'anesth\xE9sie (MoH)"
+      uuid: e63e91f0-2341-47df-8aff-fe6d989f1c34
+  ROW-m6-bloc-act:
+    type: ROW
+    id: ROW-m6-bloc-act
+    children:
+    - CHART-m6-bloc-act
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-bloc
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-m6-bloc-act:
+    type: CHART
+    id: CHART-m6-bloc-act
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-bloc
+    - ROW-m6-bloc-act
+    meta:
+      chartId: 83
+      width: 12
+      height: 80
+      sliceName: "Fiche 10 \u2013 Bloc op\xE9ratoire : actes (MoH)"
+      uuid: 2e3fc7fc-f894-4075-a299-aebd1ac7948c
 metadata:
   chart_configuration:
     '28':
@@ -1522,6 +1630,8 @@ metadata:
       - 63
       - 64
       - 77
+      - 82
+      - 83
     type: NATIVE_FILTER
     description: ''
     chartsInScope:

@@ -1,0 +1,713 @@
+table_name: "MoH Fiche 10 Bloc op\xE9ratoire actes"
+main_dttm_col: MOIS
+description: "UVL-EMR \xB7 Minist\xE8re \xAB Fiche 10 \xBB (version 2023, page 12),\
+  \ bloc op\xE9ratoire: notification des actes. Une ligne par mois, code et libell\xE9\
+  \ (commandes de type Proc\xE9dure des visites avec une op\xE9ration, hors consultations,\
+  \ imagerie, certificat de naissance et types d'anesth\xE9sie ANE4xx), puis le total;\
+  \ 18 tranches d'\xE2ge \xD7 sexe, programm\xE9 / urgence. Un mois sans acte montre\
+  \ \xAB Aucun acte enregistr\xE9 \xBB. Ces actes sont aussi compt\xE9s dans la Fiche\
+  \ 5. \xAB D\xE9c\xE8s durant l'acte \xBB n'est pas enregistr\xE9 (colonne vide)."
+default_endpoint: null
+offset: 0
+cache_timeout: null
+schema: public
+sql: "-- Fiche 10 (MoH, version 2023 p.12, UVL-EMR#1009), table 2: notification des\
+  \ actes du bloc operatoire.\n-- One row per MOIS x CODE x LIBELLE (open list), then\
+  \ \xAB TOTAL des actes \xBB; a month without any act shows \xAB Aucun acte enregistre\
+  \ \xBB.\n-- An act = a non-voided Procedure order (not a DISCONTINUE row) in a visit\
+  \ with an operation (Operation Protocol encounter\n-- 090a9937, or Anaesthesia Report\
+  \ 491b13b5), as the PBF surgery register; consultations, imaging (RX, EC), the birth\n\
+  -- certificate and the anaesthesia types ANE4xx (table 1) are left out. Code = order-name\
+  \ prefix, else \xAB Sans code \xBB.\n-- Month and age = date the order was activated\
+  \ (as Fiche 5). Programme / Urgence = latest \xAB Surgical indication \xBB (ba193b51)\n\
+  -- of the visit's Pre-operative Record, else \xAB Caesarean section \xBB (753be061)\
+  \ of the visit. Deces durant l'acte is not recorded.\n-- Fiche 5 (actes techniques)\
+  \ also counts these orders: the two sheets overlap for visits with an operation.\n\
+  -- Test patients (SYNTH-/E2E/QA/TEST/DEMO), voided persons/visits/encounters and\
+  \ location \xAB Locations test \xBB excluded.\nWITH pt AS (\n    SELECT p.patient_uuid,\
+  \ p.gender, p.birthdate\n    FROM patients p\n    WHERE COALESCE(p.person_voided,\
+  \ false) = false\n      AND NOT (COALESCE(p.family_name, '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)'\n\
+  \            OR COALESCE(p.given_name,  '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)')\n),\n\
+  opv AS (\n    SELECT DISTINCT e.visit_uuid\n    FROM encounters e\n    JOIN pt ON\
+  \ pt.patient_uuid = e.patient_uuid\n    LEFT JOIN visits v ON v.visit_uuid = e.visit_uuid\n\
+  \    WHERE e.encounter_type_uuid IN ('090a9937-0fb4-4a0e-9487-96ec0c3f9a38', '491b13b5-b38b-4a23-bc14-534ae6210bc8')\n\
+  \      AND COALESCE(e.encounter_voided, false) = false\n      AND COALESCE(v.visit_voided,\
+  \ false) = false\n      AND e.location_uuid IS DISTINCT FROM '450be362-59a7-4ccd-964d-ebd930a8b30f'\n\
+  \      AND e.visit_uuid IS NOT NULL\n),\nurg AS (\n    SELECT DISTINCT ON (o.visit_uuid)\
+  \ o.visit_uuid,\n           CASE o.answer_coded_uuid WHEN '90a3cdc3-342e-456f-8154-5e6802166584'\
+  \ THEN 'U' WHEN '79a559a9-c7aa-4006-98c2-02c530f6f7db' THEN 'P' END AS u\n    FROM\
+  \ observations o\n    WHERE COALESCE(o.obs_voided, false) = false\n      AND o.question_uuid\
+  \ IN ('ba193b51-7617-4186-93a5-de8657855aaa', '753be061-2a1e-46de-8575-5a1b5a08725e')\n\
+  \      AND o.answer_coded_uuid IN ('90a3cdc3-342e-456f-8154-5e6802166584', '79a559a9-c7aa-4006-98c2-02c530f6f7db')\n\
+  \      AND o.visit_uuid IN (SELECT visit_uuid FROM opv)\n    ORDER BY o.visit_uuid,\
+  \ (o.question_uuid = 'ba193b51-7617-4186-93a5-de8657855aaa') DESC, o.obs_date_time\
+  \ DESC\n),\nx AS (\n    SELECT DATE_TRUNC('month', o.date_activated)::date AS mois,\n\
+  \           COALESCE(SUBSTRING(o.order_name FROM '^([A-Z]{2,4}[0-9]{2,3}) '), 'Sans\
+  \ code') AS code,\n           COALESCE(NULLIF(TRIM(REGEXP_REPLACE(o.order_name,\
+  \ '^[A-Z]{2,4}[0-9]{2,3} - ', '')), ''), o.order_name) AS libelle,\n           COALESCE(pt.gender,\
+  \ v.patient_gender) AS sexe, urg.u,\n           CASE WHEN a.dd IS NULL THEN NULL\
+  \ WHEN a.dd <= 28 THEN 1 WHEN a.m < 12 THEN 2 WHEN a.m < 60 THEN 3 WHEN a.y <= 9\
+  \ THEN 4 WHEN a.y <= 14 THEN 5 WHEN a.y <= 17 THEN 6 WHEN a.y <= 19 THEN 7 WHEN\
+  \ a.y <= 64 THEN 8 + (a.y::int - 20) / 5 WHEN a.y <= 70 THEN 17 ELSE 18 END AS b\n\
+  \    FROM orders o\n    JOIN encounters e ON e.encounter_uuid = o.encounter_uuid\n\
+  \    JOIN pt ON pt.patient_uuid = e.patient_uuid\n    LEFT JOIN visits v ON v.visit_uuid\
+  \ = e.visit_uuid\n    LEFT JOIN urg ON urg.visit_uuid = e.visit_uuid\n    CROSS\
+  \ JOIN LATERAL (SELECT o.date_activated::date - COALESCE(pt.birthdate, v.patient_birthdate)\
+  \ AS dd, DATE_PART('year', AGE(o.date_activated::date, COALESCE(pt.birthdate, v.patient_birthdate)))\
+  \ AS y, DATE_PART('year', AGE(o.date_activated::date, COALESCE(pt.birthdate, v.patient_birthdate)))\
+  \ * 12 + DATE_PART('month', AGE(o.date_activated::date, COALESCE(pt.birthdate, v.patient_birthdate)))\
+  \ AS m) a\n    WHERE o.order_type_uuid = '67a92e56-0f88-11ea-8d71-362b9e155667'\n\
+  \      AND COALESCE(o.voided, false) = false\n      AND COALESCE(o.order_action,\
+  \ 'NEW') <> 'DISCONTINUE'\n      AND COALESCE(e.encounter_voided, false) = false\n\
+  \      AND COALESCE(v.visit_voided, false) = false\n      AND e.location_uuid IS\
+  \ DISTINCT FROM '450be362-59a7-4ccd-964d-ebd930a8b30f'\n      AND e.visit_uuid IN\
+  \ (SELECT visit_uuid FROM opv)\n      AND o.order_name !~* 'consultation'\n    \
+  \  AND o.order_name !~ '^(RX|EC)[0-9]'\n      AND o.order_name !~* '(x-ray|ultrasound|birth\
+  \ certificate)'\n      AND o.order_name !~ '^ANE4[0-9]{2} '\n),\nmo AS (\n    SELECT\
+  \ generate_series(DATE_TRUNC('year', CURRENT_DATE) - INTERVAL '1 year', DATE_TRUNC('month',\
+  \ CURRENT_DATE), INTERVAL '1 month')::date AS mois\n    UNION SELECT mois FROM x\n\
+  ),\nr AS (\n    SELECT x.mois, 1 AS ord, x.code, x.libelle, x.sexe, x.b, x.u, true\
+  \ AS n FROM x\n    UNION ALL\n    SELECT mo.mois, 2, '', 'Aucun acte enregistr\xE9\
+  ', NULL, NULL, NULL, false FROM mo WHERE NOT EXISTS (SELECT 1 FROM x WHERE x.mois\
+  \ = mo.mois)\n    UNION ALL\n    SELECT mo.mois, 3, '', 'TOTAL des actes', x.sexe,\
+  \ x.b, x.u, (x.mois IS NOT NULL) FROM mo LEFT JOIN x ON x.mois = mo.mois\n)\nSELECT\n\
+  \    r.mois AS \"MOIS\",\n    r.code AS \"CODE\",\n    r.libelle AS \"LIBELLE\"\
+  ,\n    COUNT(*) FILTER (WHERE r.b = 1 AND r.sexe = 'M') AS \"0-28 jours H\",\n \
+  \   COUNT(*) FILTER (WHERE r.b = 1 AND r.sexe = 'F') AS \"0-28 jours F\",\n    COUNT(*)\
+  \ FILTER (WHERE r.b = 2 AND r.sexe = 'M') AS \"29 jours-11 mois H\",\n    COUNT(*)\
+  \ FILTER (WHERE r.b = 2 AND r.sexe = 'F') AS \"29 jours-11 mois F\",\n    COUNT(*)\
+  \ FILTER (WHERE r.b = 3 AND r.sexe = 'M') AS \"12-59 mois H\",\n    COUNT(*) FILTER\
+  \ (WHERE r.b = 3 AND r.sexe = 'F') AS \"12-59 mois F\",\n    COUNT(*) FILTER (WHERE\
+  \ r.b = 4 AND r.sexe = 'M') AS \"5-9 ans H\",\n    COUNT(*) FILTER (WHERE r.b =\
+  \ 4 AND r.sexe = 'F') AS \"5-9 ans F\",\n    COUNT(*) FILTER (WHERE r.b = 5 AND\
+  \ r.sexe = 'M') AS \"10-14 ans H\",\n    COUNT(*) FILTER (WHERE r.b = 5 AND r.sexe\
+  \ = 'F') AS \"10-14 ans F\",\n    COUNT(*) FILTER (WHERE r.b = 6 AND r.sexe = 'M')\
+  \ AS \"15-17 ans H\",\n    COUNT(*) FILTER (WHERE r.b = 6 AND r.sexe = 'F') AS \"\
+  15-17 ans F\",\n    COUNT(*) FILTER (WHERE r.b = 7 AND r.sexe = 'M') AS \"18-19\
+  \ ans H\",\n    COUNT(*) FILTER (WHERE r.b = 7 AND r.sexe = 'F') AS \"18-19 ans\
+  \ F\",\n    COUNT(*) FILTER (WHERE r.b = 8 AND r.sexe = 'M') AS \"20-24 ans H\"\
+  ,\n    COUNT(*) FILTER (WHERE r.b = 8 AND r.sexe = 'F') AS \"20-24 ans F\",\n  \
+  \  COUNT(*) FILTER (WHERE r.b = 9 AND r.sexe = 'M') AS \"25-29 ans H\",\n    COUNT(*)\
+  \ FILTER (WHERE r.b = 9 AND r.sexe = 'F') AS \"25-29 ans F\",\n    COUNT(*) FILTER\
+  \ (WHERE r.b = 10 AND r.sexe = 'M') AS \"30-34 ans H\",\n    COUNT(*) FILTER (WHERE\
+  \ r.b = 10 AND r.sexe = 'F') AS \"30-34 ans F\",\n    COUNT(*) FILTER (WHERE r.b\
+  \ = 11 AND r.sexe = 'M') AS \"35-39 ans H\",\n    COUNT(*) FILTER (WHERE r.b = 11\
+  \ AND r.sexe = 'F') AS \"35-39 ans F\",\n    COUNT(*) FILTER (WHERE r.b = 12 AND\
+  \ r.sexe = 'M') AS \"40-44 ans H\",\n    COUNT(*) FILTER (WHERE r.b = 12 AND r.sexe\
+  \ = 'F') AS \"40-44 ans F\",\n    COUNT(*) FILTER (WHERE r.b = 13 AND r.sexe = 'M')\
+  \ AS \"45-49 ans H\",\n    COUNT(*) FILTER (WHERE r.b = 13 AND r.sexe = 'F') AS\
+  \ \"45-49 ans F\",\n    COUNT(*) FILTER (WHERE r.b = 14 AND r.sexe = 'M') AS \"\
+  50-54 ans H\",\n    COUNT(*) FILTER (WHERE r.b = 14 AND r.sexe = 'F') AS \"50-54\
+  \ ans F\",\n    COUNT(*) FILTER (WHERE r.b = 15 AND r.sexe = 'M') AS \"55-59 ans\
+  \ H\",\n    COUNT(*) FILTER (WHERE r.b = 15 AND r.sexe = 'F') AS \"55-59 ans F\"\
+  ,\n    COUNT(*) FILTER (WHERE r.b = 16 AND r.sexe = 'M') AS \"60-64 ans H\",\n \
+  \   COUNT(*) FILTER (WHERE r.b = 16 AND r.sexe = 'F') AS \"60-64 ans F\",\n    COUNT(*)\
+  \ FILTER (WHERE r.b = 17 AND r.sexe = 'M') AS \"65-70 ans H\",\n    COUNT(*) FILTER\
+  \ (WHERE r.b = 17 AND r.sexe = 'F') AS \"65-70 ans F\",\n    COUNT(*) FILTER (WHERE\
+  \ r.b = 18 AND r.sexe = 'M') AS \"71 ans et + H\",\n    COUNT(*) FILTER (WHERE r.b\
+  \ = 18 AND r.sexe = 'F') AS \"71 ans et + F\",\n    NULL::int AS \"DECES DURANT\
+  \ L'ACTE\",\n    COUNT(*) FILTER (WHERE r.u = 'P') AS \"PROGRAMME\",\n    COUNT(*)\
+  \ FILTER (WHERE r.u = 'U') AS \"URGENCE\",\n    COUNT(*) FILTER (WHERE r.n AND r.u\
+  \ IS NULL) AS \"PROGRAMME OU URGENCE NON PRECISE\",\n    COUNT(*) FILTER (WHERE\
+  \ r.sexe = 'M') AS \"TOTAL H\",\n    COUNT(*) FILTER (WHERE r.sexe = 'F') AS \"\
+  TOTAL F\",\n    COUNT(*) FILTER (WHERE r.n) AS \"TOTAL\",\n    COUNT(*) FILTER (WHERE\
+  \ r.n AND (r.b IS NULL OR r.sexe IS NULL OR r.sexe NOT IN ('M', 'F'))) AS \"AGE\
+  \ OU SEXE NON RENSEIGNE\",\n    r.ord AS \"ORDRE\"\nFROM r\nGROUP BY r.mois, r.ord,\
+  \ r.code, r.libelle\nORDER BY r.mois DESC, r.ord, r.code, r.libelle\n"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: ca755c1e-aab6-4cac-94e0-159326c907b6
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: MOIS
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: CODE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: LIBELLE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 0-28 jours H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 0-28 jours F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 29 jours-11 mois H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 29 jours-11 mois F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 12-59 mois H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 12-59 mois F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 5-9 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 5-9 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 10-14 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 10-14 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 15-17 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 15-17 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 18-19 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 18-19 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 20-24 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 20-24 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 25-29 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 25-29 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 30-34 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 30-34 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 35-39 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 35-39 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 40-44 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 40-44 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 45-49 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 45-49 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 50-54 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 50-54 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 55-59 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 55-59 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 60-64 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 60-64 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 65-70 ans H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 65-70 ans F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 71 ans et + H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 71 ans et + F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: DECES DURANT L'ACTE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: PROGRAMME
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: URGENCE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: PROGRAMME OU URGENCE NON PRECISE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: TOTAL H
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: TOTAL F
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: TOTAL
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: AGE OU SEXE NON RENSEIGNE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: ORDRE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: 44c13a30-0c14-402c-b81f-1c93972f5fbc
