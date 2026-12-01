@@ -928,6 +928,13 @@ Merged to UVL-EMR `main` and verified on UAT. **Not in production.**
   that would overwrite prices or a product row with an empty price. (#439)
 
 ### Fixed
+- **Customers in Odoo get their province (#995).** Odoo had no province for Burundi, so the
+  billing bridge created every customer without one and logged « No state found in odoo matching
+  name » for each patient of Burunga (53 times in one run on UAT). The five provinces of the
+  address hierarchy (Buhumuza, Bujumbura, Burunga, Butanyerera, Gitega) are now loaded as Odoo
+  provinces of Burundi, by the new `country_states` entry of the Odoo initializer. An existing
+  customer gets their province with their next order. The build now fails when a province of the
+  address hierarchy has no Odoo province of the same name (`scripts/check-odoo-provinces.groovy`).
 - **A full OCL import is clean.** When OpenMRS imports every OCL export again (a fresh install, a
   restored volume, checksums cleared after a migration), the last five faults are gone: the drugs
   export's retired Chlorpheniramine gets the concept id the servers hold, the coded thick smear gets
