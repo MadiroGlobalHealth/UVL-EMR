@@ -251,6 +251,7 @@ MSF-OCG/LIME-EMR-Tooling.
 Merged to UVL-EMR `main` and verified on UAT. **Not in production.**
 
 ### Staff will notice
+- **The patient's phone number now reaches the Odoo customer.** An absent phone never erases one typed in Odoo; existing customers get the phone with their next order. (#1004)
 - **The visit's Payer now decides who pays the bill, and a 100% payer pays 100%.** Before, Odoo
   was never told the payer, so a scheme was patched onto the patient as a discount pricelist by
   hand, and a 100% payer came out at 50%. Now each insured Payer answer is an Odoo insurance plan,
