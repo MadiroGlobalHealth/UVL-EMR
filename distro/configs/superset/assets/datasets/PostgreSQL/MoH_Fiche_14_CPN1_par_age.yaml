@@ -1,0 +1,293 @@
+table_name: "MoH Fiche 14 CPN1 par \xE2ge"
+main_dttm_col: MOIS
+description: "UVL-EMR \xB7 Minist\xE8re \xAB Fiche 14 \xBB (version 2023, page 14),\
+  \ 1. Consultation pr\xE9natale: CPN1 par tranche d'\xE2ge (10-14 \xE0 50-54 ans),\
+  \ statut matrimonial et consommation d'alcool et de tabac. Une femme par mois, \xE2\
+  ge \xE0 son premier contact CPN1 du mois. Femmes mari\xE9es / non mari\xE9es: non\
+  \ enregistr\xE9 (DONNEE = \xAB non enregistr\xE9 \xBB)."
+default_endpoint: null
+offset: 0
+cache_timeout: null
+schema: public
+sql: "-- Fiche 14 (MoH, version 2023 p.14, UVL-EMR#1010), \xAB 1. Consultation prenatale\
+  \ \xBB, table 2: CPN1 par age, statut matrimonial\n-- et habitude alimentaire. One\
+  \ row per MOIS x line, ten age bands (10-14 ... 50-54 ans) plus \xAB Autre age ou\
+  \ non renseigne \xBB and TOTAL.\n-- A woman counts once per month, at her first\
+  \ CPN1 contact of the month (UVL ANC Consultation form, encounter type f5b30368,\n\
+  -- \xAB Numero du contact CPN \xBB = CPN 1); age at that contact. Alcohol (86b0bf2e)\
+  \ and tobacco (cdc82ddc) = yes on that contact.\n-- \xAB Nb de femmes mariees /\
+  \ non mariees \xBB: marital status is not recorded (DONNEE = \xAB non enregistre\
+  \ \xBB, empty counts).\n-- Test patients (SYNTH-/E2E/QA/TEST/DEMO), voided persons/visits/encounters\
+  \ and location \xAB Locations test \xBB excluded.\nWITH pt AS (\n    SELECT p.patient_uuid,\
+  \ p.birthdate\n    FROM patients p\n    WHERE COALESCE(p.person_voided, false) =\
+  \ false\n      AND NOT (COALESCE(p.family_name, '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)'\n\
+  \            OR COALESCE(p.given_name,  '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)')\n),\n\
+  anc AS (\n    SELECT e.encounter_uuid, e.patient_uuid, e.encounter_datetime, e.encounter_datetime::date\
+  \ AS d,\n           DATE_TRUNC('month', e.encounter_datetime)::date AS mois, COALESCE(pt.birthdate,\
+  \ v.patient_birthdate) AS bd\n    FROM encounters e\n    JOIN pt ON pt.patient_uuid\
+  \ = e.patient_uuid\n    LEFT JOIN visits v ON v.visit_uuid = e.visit_uuid\n    WHERE\
+  \ e.encounter_type_uuid = 'f5b30368-ca26-4a69-8ac2-a00905ce70b9'\n      AND COALESCE(e.encounter_voided,\
+  \ false) = false\n      AND COALESCE(v.visit_voided, false) = false\n      AND e.location_uuid\
+  \ IS DISTINCT FROM '450be362-59a7-4ccd-964d-ebd930a8b30f'\n),\nob AS (\n    SELECT\
+  \ o.encounter_uuid,\n           (ARRAY_AGG(o.answer_coded_uuid ORDER BY o.obs_date_time\
+  \ DESC) FILTER (WHERE o.question_uuid = '88474844-acff-4ffe-bc1a-fcdcc999e2c4'))[1]\
+  \ AS num,\n           BOOL_OR(o.question_uuid = '86b0bf2e-4445-4f3f-aae9-dde28a9b0822'\
+  \ AND o.answer_coded_uuid = '2f20b5d3-ce71-4b89-a3b4-388f416fc62e') AS alcool,\n\
+  \           BOOL_OR(o.question_uuid = 'cdc82ddc-1413-4ec1-b891-b0155f8cc7fa' AND\
+  \ o.answer_coded_uuid = '2f20b5d3-ce71-4b89-a3b4-388f416fc62e') AS tabac\n    FROM\
+  \ observations o\n    WHERE COALESCE(o.obs_voided, false) = false\n      AND o.question_uuid\
+  \ IN ('88474844-acff-4ffe-bc1a-fcdcc999e2c4', '86b0bf2e-4445-4f3f-aae9-dde28a9b0822',\
+  \ 'cdc82ddc-1413-4ec1-b891-b0155f8cc7fa')\n      AND o.encounter_uuid IN (SELECT\
+  \ encounter_uuid FROM anc)\n    GROUP BY o.encounter_uuid\n),\nc1 AS (\n    SELECT\
+  \ DISTINCT ON (anc.mois, anc.patient_uuid) anc.mois, anc.patient_uuid,\n       \
+  \    COALESCE(ob.alcool, false) AS alcool, COALESCE(ob.tabac, false) AS tabac,\n\
+  \           CASE WHEN anc.bd IS NULL THEN NULL\n                WHEN DATE_PART('year',\
+  \ AGE(anc.d, anc.bd)) BETWEEN 10 AND 14 THEN 1\n                WHEN DATE_PART('year',\
+  \ AGE(anc.d, anc.bd)) BETWEEN 15 AND 17 THEN 2\n                WHEN DATE_PART('year',\
+  \ AGE(anc.d, anc.bd)) BETWEEN 18 AND 19 THEN 3\n                WHEN DATE_PART('year',\
+  \ AGE(anc.d, anc.bd)) BETWEEN 20 AND 54 THEN 4 + (DATE_PART('year', AGE(anc.d, anc.bd))::int\
+  \ - 20) / 5\n                END AS b\n    FROM anc JOIN ob ON ob.encounter_uuid\
+  \ = anc.encounter_uuid\n    WHERE ob.num = '47e298c9-eeb2-4f06-8e03-f07a645c70ee'\n\
+  \    ORDER BY anc.mois, anc.patient_uuid, anc.encounter_datetime\n),\nmo AS (\n\
+  \    SELECT generate_series(DATE_TRUNC('year', CURRENT_DATE) - INTERVAL '1 year',\
+  \ DATE_TRUNC('month', CURRENT_DATE), INTERVAL '1 month')::date AS mois\n    UNION\
+  \ SELECT mois FROM c1\n),\nl AS (SELECT * FROM (VALUES\n    (1, 'Nb de femmes vues\
+  \ en CPN1', true), (2, 'Nb de femmes mari\xE9es', false), (3, 'Nb de femmes non\
+  \ mari\xE9es', false),\n    (4, 'Nb de femmes consommatrices d''alcool', true),\
+  \ (5, 'Nb de femmes consommatrices du tabac', true)) t(ord, lab, enreg)),\nh AS\
+  \ (\n    SELECT c1.mois, v.ord, c1.b\n    FROM c1 CROSS JOIN LATERAL (VALUES (1,\
+  \ true), (4, c1.alcool), (5, c1.tabac)) v(ord, ok)\n    WHERE v.ok\n),\nr AS (\n\
+  \    SELECT mo.mois, l.ord, l.lab, l.enreg,\n           COUNT(h.*) FILTER (WHERE\
+  \ h.b = 1) AS b1, COUNT(h.*) FILTER (WHERE h.b = 2) AS b2,\n           COUNT(h.*)\
+  \ FILTER (WHERE h.b = 3) AS b3, COUNT(h.*) FILTER (WHERE h.b = 4) AS b4,\n     \
+  \      COUNT(h.*) FILTER (WHERE h.b = 5) AS b5, COUNT(h.*) FILTER (WHERE h.b = 6)\
+  \ AS b6,\n           COUNT(h.*) FILTER (WHERE h.b = 7) AS b7, COUNT(h.*) FILTER\
+  \ (WHERE h.b = 8) AS b8,\n           COUNT(h.*) FILTER (WHERE h.b = 9) AS b9, COUNT(h.*)\
+  \ FILTER (WHERE h.b = 10) AS b10,\n           COUNT(h.*) FILTER (WHERE h.b IS NULL\
+  \ AND h.mois IS NOT NULL) AS bnr,\n           COUNT(h.*) AS tot\n    FROM mo CROSS\
+  \ JOIN l\n    LEFT JOIN h ON h.mois = mo.mois AND h.ord = l.ord\n    GROUP BY mo.mois,\
+  \ l.ord, l.lab, l.enreg\n)\nSELECT\n    r.mois AS \"MOIS\",\n    r.lab AS \"CPN1\"\
+  ,\n    CASE WHEN r.enreg THEN r.b1 END AS \"10-14 ans\",\n    CASE WHEN r.enreg\
+  \ THEN r.b2 END AS \"15-17 ans\",\n    CASE WHEN r.enreg THEN r.b3 END AS \"18-19\
+  \ ans\",\n    CASE WHEN r.enreg THEN r.b4 END AS \"20-24 ans\",\n    CASE WHEN r.enreg\
+  \ THEN r.b5 END AS \"25-29 ans\",\n    CASE WHEN r.enreg THEN r.b6 END AS \"30-34\
+  \ ans\",\n    CASE WHEN r.enreg THEN r.b7 END AS \"35-39 ans\",\n    CASE WHEN r.enreg\
+  \ THEN r.b8 END AS \"40-44 ans\",\n    CASE WHEN r.enreg THEN r.b9 END AS \"45-49\
+  \ ans\",\n    CASE WHEN r.enreg THEN r.b10 END AS \"50-54 ans\",\n    CASE WHEN\
+  \ r.enreg THEN r.bnr END AS \"AUTRE AGE OU NON RENSEIGNE\",\n    CASE WHEN r.enreg\
+  \ THEN r.tot END AS \"TOTAL\",\n    CASE WHEN r.enreg THEN 'enregistr\xE9' ELSE\
+  \ 'non enregistr\xE9' END AS \"DONNEE\",\n    r.ord AS \"ORDRE\"\nFROM r\nORDER\
+  \ BY r.mois DESC, r.ord\n"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 808600df-f568-480d-8ce2-9da459260fd8
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: MOIS
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: CPN1
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 10-14 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 15-17 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 18-19 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 20-24 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 25-29 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 30-34 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 35-39 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 40-44 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 45-49 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: 50-54 ans
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: AUTRE AGE OU NON RENSEIGNE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: TOTAL
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: DONNEE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: ORDRE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: 44c13a30-0c14-402c-b81f-1c93972f5fbc

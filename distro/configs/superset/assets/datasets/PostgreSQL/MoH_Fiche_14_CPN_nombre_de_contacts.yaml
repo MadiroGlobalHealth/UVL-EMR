@@ -1,0 +1,248 @@
+table_name: MoH Fiche 14 CPN nombre de contacts
+main_dttm_col: MOIS
+description: "UVL-EMR \xB7 Minist\xE8re \xAB Fiche 14 \xBB (version 2023, page 14),\
+  \ 1. Consultation pr\xE9natale: nombre de contacts CPN 1 \xE0 CPN 8 par r\xE9sidence\
+  \ (AR + HAR = m\xEAme commune, HC = hors commune, HD = hors district, HP = hors\
+  \ province, HB = hors Burundi), total et femmes \xE0 probl\xE8mes. Un contact =\
+  \ un formulaire \xAB Consultation pr\xE9natale \xBB. Mari\xE9e / non mari\xE9e:\
+  \ statut matrimonial non enregistr\xE9 (colonnes vides)."
+default_endpoint: null
+offset: 0
+cache_timeout: null
+schema: public
+sql: "-- Fiche 14 (MoH, version 2023 p.14, UVL-EMR#1010), \xAB 1. Consultation prenatale\
+  \ \xBB, table 1: nombre de contacts.\n-- One row per MOIS x line: CPN 1 ... CPN\
+  \ 8 (\xAB CPN 8 et plus \xBB), \xAB Numero de CPN non renseigne \xBB (shown only\
+  \ when > 0), TOTAL.\n-- A contact = an encounter of the UVL ANC Consultation form\
+  \ (encounter type f5b30368); line = \xAB Numero du contact CPN \xBB (88474844).\n\
+  -- Residence = visit attribute \xAB Patient location \xBB, as Fiche 15: same commune\
+  \ -> AR + HAR (the catchment split is not recorded),\n-- outside the commune ->\
+  \ HC, outside the district -> HD, outside the province -> HP, outside Burundi ->\
+  \ HB.\n-- Femmes a problemes = \xAB Femme a probleme \xBB (9c868a4d) yes. Mariee\
+  \ / Non mariee: marital status is not recorded (empty).\n-- Test patients (SYNTH-/E2E/QA/TEST/DEMO),\
+  \ voided persons/visits/encounters and location \xAB Locations test \xBB excluded.\n\
+  WITH pt AS (\n    SELECT p.patient_uuid, p.birthdate\n    FROM patients p\n    WHERE\
+  \ COALESCE(p.person_voided, false) = false\n      AND NOT (COALESCE(p.family_name,\
+  \ '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)'\n            OR COALESCE(p.given_name,  '')\
+  \ ~* '^(SYNTH-|E2E|QA|TEST|DEMO)')\n),\nanc AS (\n    SELECT e.encounter_uuid, DATE_TRUNC('month',\
+  \ e.encounter_datetime)::date AS mois,\n           CASE NULLIF(TRIM(SUBSTRING(v.visit_attributes\
+  \ FROM '(?:^|/ )Patient location: ([^/]*)')), '')\n               WHEN 'Same Municipality'\
+  \ THEN 'COMM' WHEN 'Outside Municipality' THEN 'HC' WHEN 'Outside District' THEN\
+  \ 'HD'\n               WHEN 'Outside Province' THEN 'HP' WHEN 'Outside Burundi'\
+  \ THEN 'HB' END AS orig\n    FROM encounters e\n    JOIN pt ON pt.patient_uuid =\
+  \ e.patient_uuid\n    LEFT JOIN visits v ON v.visit_uuid = e.visit_uuid\n    WHERE\
+  \ e.encounter_type_uuid = 'f5b30368-ca26-4a69-8ac2-a00905ce70b9'\n      AND COALESCE(e.encounter_voided,\
+  \ false) = false\n      AND COALESCE(v.visit_voided, false) = false\n      AND e.location_uuid\
+  \ IS DISTINCT FROM '450be362-59a7-4ccd-964d-ebd930a8b30f'\n),\nob AS (\n    SELECT\
+  \ o.encounter_uuid,\n           (ARRAY_AGG(o.answer_coded_uuid ORDER BY o.obs_date_time\
+  \ DESC) FILTER (WHERE o.question_uuid = '88474844-acff-4ffe-bc1a-fcdcc999e2c4'))[1]\
+  \ AS num,\n           BOOL_OR(o.question_uuid = '9c868a4d-4afd-43d4-a6ed-b9b8c233ca29'\
+  \ AND o.answer_coded_uuid = '2f20b5d3-ce71-4b89-a3b4-388f416fc62e') AS probleme\n\
+  \    FROM observations o\n    WHERE COALESCE(o.obs_voided, false) = false\n    \
+  \  AND o.question_uuid IN ('88474844-acff-4ffe-bc1a-fcdcc999e2c4', '9c868a4d-4afd-43d4-a6ed-b9b8c233ca29')\n\
+  \      AND o.encounter_uuid IN (SELECT encounter_uuid FROM anc)\n    GROUP BY o.encounter_uuid\n\
+  ),\nx AS (\n    SELECT anc.mois, anc.orig, COALESCE(ob.probleme, false) AS probleme,\n\
+  \           CASE ob.num WHEN '47e298c9-eeb2-4f06-8e03-f07a645c70ee' THEN 1 WHEN\
+  \ 'd137e3df-02ec-46b3-8a53-50f66281c1f4' THEN 2\n               WHEN '64e4aad8-5679-41cf-9043-8b0f51290d35'\
+  \ THEN 3 WHEN '80518d2e-7a93-41e2-a1b7-c090a9b7d099' THEN 4\n               WHEN\
+  \ '560ed817-46c2-45fb-8b2d-e5ca92527a46' THEN 5 WHEN 'f27fcbf6-51b8-4894-bd54-548744d5f695'\
+  \ THEN 6\n               WHEN '671af333-5b5e-4c9c-9a56-3ac3b2cfe39c' THEN 7 WHEN\
+  \ 'e188d16a-6a36-4357-afbd-e67c26102737' THEN 8\n               ELSE 9 END AS ligne\n\
+  \    FROM anc LEFT JOIN ob ON ob.encounter_uuid = anc.encounter_uuid\n),\nmo AS\
+  \ (\n    SELECT generate_series(DATE_TRUNC('year', CURRENT_DATE) - INTERVAL '1 year',\
+  \ DATE_TRUNC('month', CURRENT_DATE), INTERVAL '1 month')::date AS mois\n    UNION\
+  \ SELECT mois FROM x\n),\nl AS (SELECT * FROM (VALUES\n    (1, 'CPN 1'), (2, 'CPN\
+  \ 2'), (3, 'CPN 3'), (4, 'CPN 4'), (5, 'CPN 5'), (6, 'CPN 6'), (7, 'CPN 7'), (8,\
+  \ 'CPN 8 et plus'),\n    (9, 'Num\xE9ro de CPN non renseign\xE9'), (10, 'TOTAL des\
+  \ contacts')) t(ord, lab)),\nr AS (\n    SELECT mo.mois, l.ord, l.lab,\n       \
+  \    COUNT(x.*) FILTER (WHERE x.orig = 'COMM') AS comm,\n           COUNT(x.*) FILTER\
+  \ (WHERE x.orig = 'HC') AS hc,\n           COUNT(x.*) FILTER (WHERE x.orig = 'HD')\
+  \ AS hd,\n           COUNT(x.*) FILTER (WHERE x.orig = 'HP') AS hp,\n          \
+  \ COUNT(x.*) FILTER (WHERE x.orig = 'HB') AS hb,\n           COUNT(x.*) FILTER (WHERE\
+  \ x.orig IS NULL) AS nr,\n           COUNT(x.*) AS tot,\n           COUNT(x.*) FILTER\
+  \ (WHERE x.probleme) AS pb\n    FROM mo CROSS JOIN l\n    LEFT JOIN x ON x.mois\
+  \ = mo.mois AND (l.ord = 10 OR x.ligne = l.ord)\n    GROUP BY mo.mois, l.ord, l.lab\n\
+  )\nSELECT\n    r.mois AS \"MOIS\",\n    r.lab AS \"NB DE CONTACTS\",\n    r.comm\
+  \ AS \"AR + HAR (MEME COMMUNE)\",\n    r.hc AS \"HC (HORS COMMUNE)\",\n    r.hd\
+  \ AS \"HD (HORS DISTRICT)\",\n    r.hp AS \"HP (HORS PROVINCE)\",\n    r.hb AS \"\
+  HB (HORS BURUNDI)\",\n    r.nr AS \"RESIDENCE NON PRECISEE\",\n    r.tot AS \"TOTAL\"\
+  ,\n    NULL::int AS \"MARIEE\",\n    NULL::int AS \"NON MARIEE\",\n    r.pb AS \"\
+  FEMMES A PROBLEMES\",\n    r.ord AS \"ORDRE\"\nFROM r\nWHERE NOT (r.ord = 9 AND\
+  \ r.tot = 0)\nORDER BY r.mois DESC, r.ord\n"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 1cea4d3e-e4b9-4470-8165-92ecb8e05810
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: MOIS
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: NB DE CONTACTS
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: AR + HAR (MEME COMMUNE)
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: HC (HORS COMMUNE)
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: HD (HORS DISTRICT)
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: HP (HORS PROVINCE)
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: HB (HORS BURUNDI)
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: RESIDENCE NON PRECISEE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: TOTAL
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: MARIEE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: NON MARIEE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: FEMMES A PROBLEMES
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: ORDRE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: 44c13a30-0c14-402c-b81f-1c93972f5fbc
