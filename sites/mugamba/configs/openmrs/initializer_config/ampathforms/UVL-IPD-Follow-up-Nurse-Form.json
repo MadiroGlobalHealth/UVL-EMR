@@ -193,11 +193,11 @@
                 },
                 {
                   "type": "js_expression",
-                  "warnsWhenExpression": "!isEmpty(myValue) && !(age < 12) && (myValue < 12 || myValue > 20)",
-                  "message": "Fréquence respiratoire hors de la normale (12 ans et plus : 12–20 /min) / Respiratory rate outside the normal range (12 years and over: 12–20 /min)"
+                  "warnsWhenExpression": "!isEmpty(myValue) && !(age < 12) && (myValue < 16 || myValue > 20)",
+                  "message": "Fréquence respiratoire hors de la normale (12 ans et plus : 16–20 /min) / Respiratory rate outside the normal range (12 years and over: 16–20 /min)"
                 }
               ],
-              "questionInfo": "Normal: 16–20"
+              "questionInfo": "Normal: 16–20 (12 years and over; under 12: by age)"
             },
             {
               "label": "SpO2 (%)",
@@ -211,8 +211,8 @@
               "validators": [
                 {
                   "type": "js_expression",
-                  "warnsWhenExpression": "!isEmpty(myValue) && myValue < 92",
-                  "message": "SpO2 en dessous de la normale (≥ 92 %) / SpO2 below the normal range (≥ 92 %)"
+                  "warnsWhenExpression": "!isEmpty(myValue) && myValue <= 97",
+                  "message": "SpO2 en dessous de la normale (> 97 %) / SpO2 below the normal range (> 97 %)"
                 }
               ],
               "questionInfo": "Normal: > 97"
