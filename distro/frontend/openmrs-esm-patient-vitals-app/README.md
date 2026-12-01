@@ -8,8 +8,7 @@ The #564 changes are on branch `uvl/564-vitals-normal-ranges`, #678 on top of th
 `uvl/678-vitals-visit-location`, #680 on top of that on `uvl/680-vitals-whole-numbers`, #719 on top
 of that on `uvl/719-decimal-separator`, #726 on top of that on `uvl/726-vitals-french-pulse-unit`,
 #723 on top of that on `uvl/723-vitals-decimal-display`, #752 on top of that on `uvl/752-vitals-celsius`, and
-#761 on top of that on `uvl/761-vitals-header-latest`.
-#723 on top of that on `uvl/723-vitals-decimal-display`, and #752 on top of that on `uvl/752-vitals-celsius`.
+#761 on top of that on `uvl/761-vitals-header-latest`, and #994 on top of that on `uvl/994-vitals-header-refresh`.
 
 | UVL-EMR | Fix | Upstream PR |
 |---|---|---|
@@ -22,6 +21,7 @@ of that on `uvl/719-decimal-separator`, #726 on top of that on `uvl/726-vitals-f
 | #723 | Decimals are shown with the session language's decimal mark, « 36,4 » in French: the header tiles, the vitals and biometrics history tables, the weight tile, the normal ranges (under each input and in « Valeurs normales »), the computed BMI, a value loaded to edit an encounter, and the limits of the « between … and … » message. Only the mark changes, never the digits; sorting and flags still use the stored numbers, and the fields still take a dot or a comma (#719). The charts are drawn by Carbon Charts and keep their own number format (`.uvl.9`; `.uvl.8` reached UAT with the French translations of the main build and is not to be reused) | none yet |
 | #752 | A temperature unit stored as the bare letter « C » (UVL's temperature concept), or CIEL's « DEG C », is written « °C »: the header tile read « Temp 37,2 C ». Same place as #726, `translateUnit`, so the form, history and charts follow (`.uvl.10`) | none yet |
 | #761 | The vitals header shows the latest value of each vital, whichever encounter recorded it: a form that records only a temperature (a surveillance form) no longer turns the blood pressure, pulse, weight and BMI taken earlier in another encounter into « -- ». Each value keeps its own encounter's flag; systolic and diastolic come from the same encounter; BMI is that of the latest weighing, or is calculated from the latest weight and height. The header date is the most recent encounter's. The history tables still list one row per encounter (`.uvl.11`) | none yet |
+| #994 | The vitals header and the vitals and biometrics cards refresh after a form is saved through the form engine, or a partograph reading is saved (event `uvl-partograph-reading-saved`). The form engine's refresh only reaches plain-string SWR keys naming the patient's encounters, and the vitals are `useSWRInfinite` keys, which SWR's key filters skip. Each vitals hook therefore watches `/encounter?patient=<uuid>&v=custom:(uuid)&limit=1`: loaded once (no focus, reconnect or retry revalidation), and when it is revalidated the patient's vitals are refreshed once per distinct key, however many cards show them (`.uvl.12`) | none yet |
 
 The other patient-chart apps stay on the npm 13.0.2-pre.12863 packages.
 
