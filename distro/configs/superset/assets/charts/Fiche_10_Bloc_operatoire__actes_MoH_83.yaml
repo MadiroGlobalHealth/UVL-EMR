@@ -1,0 +1,94 @@
+slice_name: "Fiche 10 \u2013 Bloc op\xE9ratoire : actes (MoH)"
+description: "Fiche 10 du Minist\xE8re (version 2023, page 12): actes des visites\
+  \ avec une op\xE9ration, par code, tranche d'\xE2ge et sexe, programm\xE9s ou urgents.\
+  \ Actes sans code : \xAB Sans code \xBB. D\xE9c\xE8s durant l'acte : non enregistr\xE9\
+  ."
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 61__table
+  viz_type: table
+  query_mode: raw
+  groupby: []
+  time_grain_sqla: P1D
+  temporal_columns_lookup:
+    MOIS: true
+  all_columns:
+  - MOIS
+  - CODE
+  - LIBELLE
+  - 0-28 jours H
+  - 0-28 jours F
+  - 29 jours-11 mois H
+  - 29 jours-11 mois F
+  - 12-59 mois H
+  - 12-59 mois F
+  - 5-9 ans H
+  - 5-9 ans F
+  - 10-14 ans H
+  - 10-14 ans F
+  - 15-17 ans H
+  - 15-17 ans F
+  - 18-19 ans H
+  - 18-19 ans F
+  - 20-24 ans H
+  - 20-24 ans F
+  - 25-29 ans H
+  - 25-29 ans F
+  - 30-34 ans H
+  - 30-34 ans F
+  - 35-39 ans H
+  - 35-39 ans F
+  - 40-44 ans H
+  - 40-44 ans F
+  - 45-49 ans H
+  - 45-49 ans F
+  - 50-54 ans H
+  - 50-54 ans F
+  - 55-59 ans H
+  - 55-59 ans F
+  - 60-64 ans H
+  - 60-64 ans F
+  - 65-70 ans H
+  - 65-70 ans F
+  - 71 ans et + H
+  - 71 ans et + F
+  - DECES DURANT L'ACTE
+  - PROGRAMME
+  - URGENCE
+  - PROGRAMME OU URGENCE NON PRECISE
+  - TOTAL H
+  - TOTAL F
+  - TOTAL
+  - AGE OU SEXE NON RENSEIGNE
+  percent_metrics: []
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: MOIS
+    operator: TEMPORAL_RANGE
+    comparator: previous calendar month
+    clause: WHERE
+    sqlExpression: null
+    isExtra: false
+    isNew: false
+    datasourceWarning: false
+    filterOptionName: filter_1009_bloc_act
+  order_by_cols:
+  - '["MOIS", false]'
+  - '["ORDRE", true]'
+  - '["CODE", true]'
+  - '["LIBELLE", true]'
+  row_limit: 10000
+  server_page_length: 25
+  order_desc: true
+  table_timestamp_format: smart_date
+  show_cell_bars: false
+  color_pn: false
+  include_search: false
+  extra_form_data: {}
+query_context: null
+cache_timeout: null
+uuid: 2e3fc7fc-f894-4075-a299-aebd1ac7948c
+version: 1.0.0
+dataset_uuid: ca755c1e-aab6-4cac-94e0-159326c907b6
