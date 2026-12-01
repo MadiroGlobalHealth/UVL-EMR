@@ -1,0 +1,56 @@
+slice_name: "Fiche 14 \u2013 CPN : nombre de contacts (MoH)"
+description: "Fiche 14 du Minist\xE8re (version 2023, page 14), consultation pr\xE9\
+  natale: contacts CPN 1 \xE0 CPN 8 par r\xE9sidence (AR + HAR, HC, HD, HP, HB), total\
+  \ et femmes \xE0 probl\xE8mes. Mari\xE9e / non mari\xE9e : non enregistr\xE9."
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 62__table
+  viz_type: table
+  query_mode: raw
+  groupby: []
+  time_grain_sqla: P1D
+  temporal_columns_lookup:
+    MOIS: true
+  all_columns:
+  - MOIS
+  - NB DE CONTACTS
+  - AR + HAR (MEME COMMUNE)
+  - HC (HORS COMMUNE)
+  - HD (HORS DISTRICT)
+  - HP (HORS PROVINCE)
+  - HB (HORS BURUNDI)
+  - RESIDENCE NON PRECISEE
+  - TOTAL
+  - MARIEE
+  - NON MARIEE
+  - FEMMES A PROBLEMES
+  percent_metrics: []
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: MOIS
+    operator: TEMPORAL_RANGE
+    comparator: previous calendar month
+    clause: WHERE
+    sqlExpression: null
+    isExtra: false
+    isNew: false
+    datasourceWarning: false
+    filterOptionName: filter_1010_cpn_contacts
+  order_by_cols:
+  - '["MOIS", false]'
+  - '["ORDRE", true]'
+  row_limit: 10000
+  server_page_length: 10
+  order_desc: true
+  table_timestamp_format: smart_date
+  show_cell_bars: false
+  color_pn: false
+  include_search: false
+  extra_form_data: {}
+query_context: null
+cache_timeout: null
+uuid: 3846aa58-951d-4c1e-b0be-e58103ecd6fc
+version: 1.0.0
+dataset_uuid: 1cea4d3e-e4b9-4470-8165-92ecb8e05810
