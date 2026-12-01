@@ -259,6 +259,7 @@ position:
     - TAB-m6-consultations
     - TAB-m6-diagnostics
     - TAB-m6-registres
+    - TAB-m6-cpn
     - TAB-m6-usage
     - TAB-m6-qualite
     parents:
@@ -341,6 +342,140 @@ position:
       text: "Contr\xF4le qualit\xE9"
       defaultText: Tab title
       placeholder: Tab title
+  TAB-m6-cpn:
+    type: TAB
+    id: TAB-m6-cpn
+    children:
+    - ROW-m6-cpn-n
+    - ROW-m6-cpn-contacts
+    - ROW-m6-cpn-age
+    - ROW-m6-cpn-lignes
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    meta:
+      text: CPN
+      defaultText: Tab title
+      placeholder: Tab title
+  ROW-m6-cpn-n:
+    type: ROW
+    id: ROW-m6-cpn-n
+    children:
+    - MARKDOWN-m6-cpn-n
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-cpn
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-m6-cpn-n:
+    type: MARKDOWN
+    id: MARKDOWN-m6-cpn-n
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-cpn
+    - ROW-m6-cpn-n
+    meta:
+      code: "**Fiche 14 : consultation pr\xE9natale (CPN).** Un contact = un formulaire\
+        \ \xAB Consultation pr\xE9natale \xBB; ligne = num\xE9ro du contact CPN. R\xE9\
+        sidence comme la Fiche 15: m\xEAme commune = AR + HAR (la r\xE9partition AR\
+        \ / HAR n'est pas enregistr\xE9e), HC, HD, HP, HB. CPN1 par \xE2ge: une femme\
+        \ par mois, \xE2ge au contact. Lignes \xAB Femmes \xBB: femmes distinctes du\
+        \ mois. Trimestre: r\xE9ponse du formulaire, sinon semaines d'am\xE9norrh\xE9\
+        e, sinon p\xE9riode de la grossesse. Non enregistr\xE9: statut matrimonial (colonnes\
+        \ \xAB Mari\xE9e \xBB et \xAB Non mari\xE9e \xBB vides). Filtre : mois."
+      height: 22
+      width: 12
+  ROW-m6-cpn-contacts:
+    type: ROW
+    id: ROW-m6-cpn-contacts
+    children:
+    - CHART-m6-cpn-contacts
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-cpn
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-m6-cpn-contacts:
+    type: CHART
+    id: CHART-m6-cpn-contacts
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-cpn
+    - ROW-m6-cpn-contacts
+    meta:
+      chartId: 84
+      width: 12
+      height: 50
+      sliceName: "Fiche 14 \u2013 CPN : nombre de contacts (MoH)"
+      uuid: 3846aa58-951d-4c1e-b0be-e58103ecd6fc
+  ROW-m6-cpn-age:
+    type: ROW
+    id: ROW-m6-cpn-age
+    children:
+    - CHART-m6-cpn-age
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-cpn
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-m6-cpn-age:
+    type: CHART
+    id: CHART-m6-cpn-age
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-cpn
+    - ROW-m6-cpn-age
+    meta:
+      chartId: 85
+      width: 12
+      height: 40
+      sliceName: "Fiche 14 \u2013 CPN : CPN1 par \xE2ge et habitudes (MoH)"
+      uuid: 9bb07381-14f2-451e-aa8d-95451c63f736
+  ROW-m6-cpn-lignes:
+    type: ROW
+    id: ROW-m6-cpn-lignes
+    children:
+    - CHART-m6-cpn-lignes
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-cpn
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-m6-cpn-lignes:
+    type: CHART
+    id: CHART-m6-cpn-lignes
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-cpn
+    - ROW-m6-cpn-lignes
+    meta:
+      chartId: 86
+      width: 12
+      height: 100
+      sliceName: "Fiche 14 \u2013 CPN : \xE2ge de la grossesse, t\xE9tanos et femmes\
+        \ (MoH)"
+      uuid: bff2edf7-75ae-4123-8e26-2607b663a012
   ROW-m6-dq1:
     type: ROW
     id: ROW-m6-dq1
@@ -1511,6 +1646,9 @@ metadata:
       rootPath:
       - ROOT_ID
       excluded:
+      - 84
+      - 85
+      - 86
       - 28
       - 29
       - 30

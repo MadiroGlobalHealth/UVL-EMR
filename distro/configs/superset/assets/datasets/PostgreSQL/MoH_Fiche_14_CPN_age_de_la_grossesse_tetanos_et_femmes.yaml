@@ -1,0 +1,232 @@
+table_name: "MoH Fiche 14 CPN \xE2ge de la grossesse, t\xE9tanos et femmes"
+main_dttm_col: MOIS
+description: "UVL-EMR \xB7 Minist\xE8re \xAB Fiche 14 \xBB (version 2023, page 14),\
+  \ 1. Consultation pr\xE9natale: \xE2ge de la grossesse \xE0 la CPN1 (trimestre \xD7\
+  \ sans / avec risque), protection t\xE9tanos et dipht\xE9rie (Td 1 \xE0 Td 5) et\
+  \ lignes \xAB Femmes \xBB (r\xE9f\xE9r\xE9es, partenaire, ant\xE9c\xE9dents, an\xE9\
+  mie, malnutrition, MIILDA, fer, albendazole, TPIg, counseling PF, TDF). Chaque ligne\
+  \ compte des femmes distinctes du mois."
+default_endpoint: null
+offset: 0
+cache_timeout: null
+schema: public
+sql: "-- Fiche 14 (MoH, version 2023 p.14, UVL-EMR#1010), \xAB 1. Consultation prenatale\
+  \ \xBB, other blocks: age of the pregnancy at CPN1\n-- (trimester x risk), protection\
+  \ against tetanus and diphtheria, and the \xAB Femmes \xBB lines. One row per MOIS\
+  \ x line, NOMBRE.\n-- Source: UVL ANC Consultation form (encounter type f5b30368).\
+  \ Every line counts DISTINCT women in the month.\n-- Trimester at CPN1: \xAB Trimestre\
+  \ \xBB (3e687c69), else weeks of amenorrhoea (ab6aac99: <= 13 T1, 14-27 T2, >= 28\
+  \ T3), else\n-- \xAB Periode de la grossesse \xBB (14a50528: months 1-3 T1, 4-6\
+  \ T2, 7 and more T3); risk = \xAB Grossesse a risque \xBB (37b150f3) yes.\n-- Tetanus:\
+  \ protected before pregnancy = Td \xAB Completement vaccinee \xBB; Td 1-5 = dose\
+  \ given at a contact of the month; Td rappel apart.\n-- Anaemia: haemoglobin (6d792222)\
+  \ recorded; moderate = lowest value of the month 7 to < 10 g/dl, severe < 7. MUAC\
+  \ (6d4a1b5a)\n-- recorded; < 21 cm. Early CPN1 in adolescents = CPN1 in trimester\
+  \ 1 at 10-24 years. Yes/no questions count \xAB yes \xBB only.\n-- Test patients\
+  \ (SYNTH-/E2E/QA/TEST/DEMO), voided persons/visits/encounters and location \xAB\
+  \ Locations test \xBB excluded.\nWITH pt AS (\n    SELECT p.patient_uuid, p.birthdate\n\
+  \    FROM patients p\n    WHERE COALESCE(p.person_voided, false) = false\n     \
+  \ AND NOT (COALESCE(p.family_name, '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)'\n       \
+  \     OR COALESCE(p.given_name,  '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)')\n),\nanc AS\
+  \ (\n    SELECT e.encounter_uuid, e.patient_uuid, e.encounter_datetime::date AS\
+  \ d,\n           DATE_TRUNC('month', e.encounter_datetime)::date AS mois, COALESCE(pt.birthdate,\
+  \ v.patient_birthdate) AS bd\n    FROM encounters e\n    JOIN pt ON pt.patient_uuid\
+  \ = e.patient_uuid\n    LEFT JOIN visits v ON v.visit_uuid = e.visit_uuid\n    WHERE\
+  \ e.encounter_type_uuid = 'f5b30368-ca26-4a69-8ac2-a00905ce70b9'\n      AND COALESCE(e.encounter_voided,\
+  \ false) = false\n      AND COALESCE(v.visit_voided, false) = false\n      AND e.location_uuid\
+  \ IS DISTINCT FROM '450be362-59a7-4ccd-964d-ebd930a8b30f'\n),\nob AS (\n    SELECT\
+  \ o.encounter_uuid,\n           (ARRAY_AGG(o.answer_coded_uuid ORDER BY o.obs_date_time\
+  \ DESC) FILTER (WHERE o.question_uuid = '88474844-acff-4ffe-bc1a-fcdcc999e2c4'))[1]\
+  \ AS num,\n           (ARRAY_AGG(o.answer_coded_uuid ORDER BY o.obs_date_time DESC)\
+  \ FILTER (WHERE o.question_uuid = '3e687c69-8004-4d13-af18-03fad39368f5'))[1] AS\
+  \ trimestre,\n           (ARRAY_AGG(o.answer_numeric ORDER BY o.obs_date_time DESC)\
+  \ FILTER (WHERE o.question_uuid = 'ab6aac99-e061-4bd9-a51a-50981989ef35'))[1] AS\
+  \ sa,\n           (ARRAY_AGG(o.answer_coded_uuid ORDER BY o.obs_date_time DESC)\
+  \ FILTER (WHERE o.question_uuid = '14a50528-98d2-4012-9b29-bcd0cfddedc2'))[1] AS\
+  \ periode,\n           (ARRAY_AGG(o.answer_coded_uuid ORDER BY o.obs_date_time DESC)\
+  \ FILTER (WHERE o.question_uuid = '7e207bdb-dfca-4548-aaff-2e68aa72c5a6'))[1] AS\
+  \ td,\n           (ARRAY_AGG(o.answer_coded_uuid ORDER BY o.obs_date_time DESC)\
+  \ FILTER (WHERE o.question_uuid = '6c1b9189-27dd-4246-a1d2-93020581da3d'))[1] AS\
+  \ tpi,\n           MIN(o.answer_numeric) FILTER (WHERE o.question_uuid = '6d792222-d3e8-4b1e-a1b3-7af9bd7b0f2a')\
+  \ AS hb,\n           MIN(o.answer_numeric) FILTER (WHERE o.question_uuid = '6d4a1b5a-d41d-4779-b441-70ba440b64de')\
+  \ AS muac,\n           BOOL_OR(o.question_uuid = '3c6e75d9-9796-4bcf-a67d-1447f1ccdcd6'\
+  \ AND o.answer_coded_uuid = '0a98db7c-6805-4024-b756-12aa59fa33c1') AS conseil_pf,\n\
+  \           ARRAY_AGG(o.question_uuid) FILTER (WHERE o.answer_coded_uuid = '2f20b5d3-ce71-4b89-a3b4-388f416fc62e')\
+  \ AS oui\n    FROM observations o\n    WHERE COALESCE(o.obs_voided, false) = false\n\
+  \      AND o.question_uuid IN ('88474844-acff-4ffe-bc1a-fcdcc999e2c4', '3e687c69-8004-4d13-af18-03fad39368f5',\
+  \ 'ab6aac99-e061-4bd9-a51a-50981989ef35',\n                              '14a50528-98d2-4012-9b29-bcd0cfddedc2',\
+  \ '7e207bdb-dfca-4548-aaff-2e68aa72c5a6', '6c1b9189-27dd-4246-a1d2-93020581da3d',\n\
+  \                              '6d792222-d3e8-4b1e-a1b3-7af9bd7b0f2a', '6d4a1b5a-d41d-4779-b441-70ba440b64de',\
+  \ '3c6e75d9-9796-4bcf-a67d-1447f1ccdcd6',\n                              '37b150f3-f90d-425d-9b85-0ed7dab7d22a',\
+  \ '3996635c-8a42-47ff-9774-40ce5be6437b', '7eb868de-0875-41ff-ba14-12aa96665224',\n\
+  \                              'ad40e99a-cb47-4d86-a3cd-a86b391ea0cc', 'a97e3516-ebce-43a2-b04a-22e9ed307d28',\
+  \ '0e391e82-113c-4c41-a68a-f60fb9f5bb60',\n                              'be99a2d0-39a9-41c0-b2a3-2aaea42734d7',\
+  \ '39da6ae4-96ee-4b41-97a4-fe1bcac07591', 'ba3544d8-4fd3-4f90-aebe-7e8c362e8eb5',\n\
+  \                              '2e816317-73e0-4f67-89be-dc0081fd3dcc', '4146c5a4-4253-4394-adb8-4c95cd5572d5',\
+  \ 'c98d2eb7-151a-4ac1-a4a7-b3d70bc29b94',\n                              '5ca471fb-b694-49c9-abdb-2a11df721076')\n\
+  \      AND o.encounter_uuid IN (SELECT encounter_uuid FROM anc)\n    GROUP BY o.encounter_uuid\n\
+  ),\nx AS (\n    SELECT anc.mois, anc.patient_uuid, ob.*,\n           (ob.num = '47e298c9-eeb2-4f06-8e03-f07a645c70ee')\
+  \ AS cpn1,\n           CASE WHEN ob.trimestre = 'f0b8f3cc-bf30-4b90-850e-eec5e640c8ac'\
+  \ THEN 1 WHEN ob.trimestre = '3aa0e609-4c94-44a7-b119-32969dbb30b3' THEN 2\n   \
+  \             WHEN ob.trimestre = '707e858d-d8c4-4b01-91a2-104046cf3e08' THEN 3\n\
+  \                WHEN ob.sa IS NOT NULL THEN CASE WHEN ob.sa <= 13 THEN 1 WHEN ob.sa\
+  \ < 28 THEN 2 ELSE 3 END\n                WHEN ob.periode = 'f3cceb56-160a-4e77-a138-88fc5854909a'\
+  \ THEN 1 WHEN ob.periode = '82932105-7485-472d-a93a-14e370bb59a3' THEN 2\n     \
+  \           WHEN ob.periode IN ('9f4db43b-d90b-4bad-9a1e-a4e8a0ce6c50', '472fd65d-c64b-48d4-bd58-d40204104f91')\
+  \ THEN 3 END AS tri,\n           DATE_PART('year', AGE(anc.d, anc.bd)) AS age\n\
+  \    FROM anc JOIN ob ON ob.encounter_uuid = anc.encounter_uuid\n),\nh AS (\n  \
+  \  SELECT DISTINCT x.mois, v.ord, x.patient_uuid\n    FROM x CROSS JOIN LATERAL\
+  \ (VALUES\n        (1, x.cpn1 AND x.tri = 1 AND NOT ('37b150f3-f90d-425d-9b85-0ed7dab7d22a'\
+  \ = ANY(COALESCE(x.oui, '{}')))),\n        (2, x.cpn1 AND x.tri = 1 AND '37b150f3-f90d-425d-9b85-0ed7dab7d22a'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (3, x.cpn1 AND x.tri = 2 AND NOT ('37b150f3-f90d-425d-9b85-0ed7dab7d22a'\
+  \ = ANY(COALESCE(x.oui, '{}')))),\n        (4, x.cpn1 AND x.tri = 2 AND '37b150f3-f90d-425d-9b85-0ed7dab7d22a'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (5, x.cpn1 AND x.tri = 3 AND NOT ('37b150f3-f90d-425d-9b85-0ed7dab7d22a'\
+  \ = ANY(COALESCE(x.oui, '{}')))),\n        (6, x.cpn1 AND x.tri = 3 AND '37b150f3-f90d-425d-9b85-0ed7dab7d22a'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (7, x.cpn1 AND x.tri IS NULL),\n     \
+  \   (10, x.td = '97007635-f184-40d5-8a97-4b201cbc2bf9'),\n        (11, x.td = '32cf88ed-5cd2-4f4b-b098-1cc94c6171e1'),\
+  \ (12, x.td = '08232a31-da64-418d-a61b-bbaa45c05691'),\n        (13, x.td = 'edab1e19-95b7-4873-a323-910a4aae165d'),\
+  \ (14, x.td = 'f4e3a976-f4d3-4278-b087-f4cdbc6316f1'),\n        (15, x.td = '07a0629c-68fd-4acd-873a-75ad0e11a203'),\
+  \ (16, x.td = '9fa8c53e-f890-41ed-8de0-ecd6263cc16a'),\n        (20, '3996635c-8a42-47ff-9774-40ce5be6437b'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (21, '7eb868de-0875-41ff-ba14-12aa96665224'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (22, 'ad40e99a-cb47-4d86-a3cd-a86b391ea0cc'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (23, 'a97e3516-ebce-43a2-b04a-22e9ed307d28'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (24, '0e391e82-113c-4c41-a68a-f60fb9f5bb60'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (25, 'be99a2d0-39a9-41c0-b2a3-2aaea42734d7'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (26, '39da6ae4-96ee-4b41-97a4-fe1bcac07591'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (27, 'ba3544d8-4fd3-4f90-aebe-7e8c362e8eb5'\
+  \ = ANY(COALESCE(x.oui, '{}'))),\n        (28, x.cpn1 AND x.tri = 1 AND x.age BETWEEN\
+  \ 10 AND 24),\n        (30, x.hb IS NOT NULL),\n        (33, x.muac IS NOT NULL),\
+  \ (34, x.muac < 21),\n        (40, '2e816317-73e0-4f67-89be-dc0081fd3dcc' = ANY(COALESCE(x.oui,\
+  \ '{}'))),\n        (41, '4146c5a4-4253-4394-adb8-4c95cd5572d5' = ANY(COALESCE(x.oui,\
+  \ '{}'))),\n        (42, 'c98d2eb7-151a-4ac1-a4a7-b3d70bc29b94' = ANY(COALESCE(x.oui,\
+  \ '{}'))),\n        (43, x.tpi = '96360d55-9b00-4d7e-b942-d230e1bc155b'), (44, x.tpi\
+  \ = '1fec5290-e0dd-4577-90ca-1371accffca3'),\n        (45, x.tpi = '8340c6d3-61c0-4656-bde6-09409f1305fe'),\
+  \ (46, x.tpi = '061a2477-77ba-4ae0-ab1d-cad802f26232'),\n        (47, x.tpi = '75af85ea-9717-415e-9875-069916c9a740'),\
+  \ (48, x.tpi = '50bc28c0-bb18-4124-9476-56cd802f9051'),\n        (49, COALESCE(x.conseil_pf,\
+  \ false)),\n        (50, '5ca471fb-b694-49c9-abdb-2a11df721076' = ANY(COALESCE(x.oui,\
+  \ '{}')))\n    ) v(ord, ok)\n    WHERE v.ok\n    UNION ALL\n    SELECT a.mois, CASE\
+  \ WHEN a.hb_min < 7 THEN 32 ELSE 31 END, a.patient_uuid\n    FROM (SELECT mois,\
+  \ patient_uuid, MIN(hb) AS hb_min FROM x GROUP BY mois, patient_uuid) a\n    WHERE\
+  \ a.hb_min < 10\n),\nmo AS (\n    SELECT generate_series(DATE_TRUNC('year', CURRENT_DATE)\
+  \ - INTERVAL '1 year', DATE_TRUNC('month', CURRENT_DATE), INTERVAL '1 month')::date\
+  \ AS mois\n    UNION SELECT mois FROM x\n),\nl AS (SELECT * FROM (VALUES\n    (1,\
+  \ '\xC2ge de la grossesse \xE0 la CPN1', 'Trimestre 1 \u2013 sans risque'), (2,\
+  \ '\xC2ge de la grossesse \xE0 la CPN1', 'Trimestre 1 \u2013 avec risque'),\n  \
+  \  (3, '\xC2ge de la grossesse \xE0 la CPN1', 'Trimestre 2 \u2013 sans risque'),\
+  \ (4, '\xC2ge de la grossesse \xE0 la CPN1', 'Trimestre 2 \u2013 avec risque'),\n\
+  \    (5, '\xC2ge de la grossesse \xE0 la CPN1', 'Trimestre 3 \u2013 sans risque'),\
+  \ (6, '\xC2ge de la grossesse \xE0 la CPN1', 'Trimestre 3 \u2013 avec risque'),\n\
+  \    (7, '\xC2ge de la grossesse \xE0 la CPN1', 'Trimestre non renseign\xE9'),\n\
+  \    (10, 'Protection t\xE9tanos et dipht\xE9rie', 'Femmes prot\xE9g\xE9es avant\
+  \ grossesse'),\n    (11, 'Protection t\xE9tanos et dipht\xE9rie', 'Femmes ayant\
+  \ re\xE7u Td 1 durant la grossesse'),\n    (12, 'Protection t\xE9tanos et dipht\xE9\
+  rie', 'Femmes ayant re\xE7u Td 2 durant la grossesse'),\n    (13, 'Protection t\xE9\
+  tanos et dipht\xE9rie', 'Femmes ayant re\xE7u Td 3 durant la grossesse'),\n    (14,\
+  \ 'Protection t\xE9tanos et dipht\xE9rie', 'Femmes ayant re\xE7u Td 4 durant la\
+  \ grossesse'),\n    (15, 'Protection t\xE9tanos et dipht\xE9rie', 'Femmes ayant\
+  \ re\xE7u Td 5 durant la grossesse'),\n    (16, 'Protection t\xE9tanos et dipht\xE9\
+  rie', 'Femmes ayant re\xE7u un Td rappel (hors mod\xE8le)'),\n    (20, 'Femmes',\
+  \ 'R\xE9f\xE9r\xE9es'), (21, 'Femmes', 'Accompagn\xE9es par leur partenaire pendant\
+  \ la CPN'),\n    (22, 'Femmes', 'Diab\xE8te connu avant grossesse'), (23, 'Femmes',\
+  \ 'Diab\xE8te connu pendant grossesse'),\n    (24, 'Femmes', 'HTA connue avant grossesse'),\
+  \ (25, 'Femmes', 'HTA connue pendant grossesse'),\n    (26, 'Femmes', 'H\xE9patite\
+  \ C connue avant grossesse'), (27, 'Femmes', 'H\xE9patite C connue pendant grossesse'),\n\
+  \    (28, 'Femmes', 'CPN1 pr\xE9coce chez l''adolescente (10-24 ans)'),\n    (30,\
+  \ 'Femmes : an\xE9mie et malnutrition', 'Avec an\xE9mie test\xE9e'),\n    (31, 'Femmes\
+  \ : an\xE9mie et malnutrition', 'Avec an\xE9mie mod\xE9r\xE9e (7 \xE0 9,9 g/dl)'),\n\
+  \    (32, 'Femmes : an\xE9mie et malnutrition', 'Avec an\xE9mie s\xE9v\xE8re (<\
+  \ 7 g/dl)'),\n    (33, 'Femmes : an\xE9mie et malnutrition', 'D\xE9pist\xE9es pour\
+  \ la malnutrition (MUAC)'),\n    (34, 'Femmes : an\xE9mie et malnutrition', 'D\xE9\
+  pist\xE9es pour la malnutrition (MUAC < 21 cm)'),\n    (40, 'Femmes : pr\xE9vention',\
+  \ 'MIILDA'), (41, 'Femmes : pr\xE9vention', 'Le fer'), (42, 'Femmes : pr\xE9vention',\
+  \ 'Albendazole'),\n    (43, 'Femmes : pr\xE9vention', 'TPIg 1'), (44, 'Femmes :\
+  \ pr\xE9vention', 'TPIg 2'), (45, 'Femmes : pr\xE9vention', 'TPIg 3'),\n    (46,\
+  \ 'Femmes : pr\xE9vention', 'TPIg 4'), (47, 'Femmes : pr\xE9vention', 'TPIg 5'),\
+  \ (48, 'Femmes : pr\xE9vention', 'TPIg 6'),\n    (49, 'Femmes : pr\xE9vention',\
+  \ 'Un counseling PF'), (50, 'Femmes : pr\xE9vention', 'TDF \xE0 28 SA')) t(ord,\
+  \ rubrique, ligne))\nSELECT\n    mo.mois AS \"MOIS\",\n    l.rubrique AS \"RUBRIQUE\"\
+  ,\n    l.ligne AS \"LIGNE\",\n    COUNT(DISTINCT h.patient_uuid) AS \"NOMBRE\",\n\
+  \    l.ord AS \"ORDRE\"\nFROM mo CROSS JOIN l\nLEFT JOIN h ON h.mois = mo.mois AND\
+  \ h.ord = l.ord\nGROUP BY mo.mois, l.ord, l.rubrique, l.ligne\nORDER BY mo.mois\
+  \ DESC, l.ord\n"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: d63304b9-470a-4b3d-be11-43af261bfae4
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: MOIS
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: RUBRIQUE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: LIGNE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: NOMBRE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: ORDRE
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: 44c13a30-0c14-402c-b81f-1c93972f5fbc

@@ -1,0 +1,59 @@
+slice_name: "Fiche 14 \u2013 CPN : CPN1 par \xE2ge et habitudes (MoH)"
+description: "Fiche 14 du Minist\xE8re (version 2023, page 14), consultation pr\xE9\
+  natale: femmes vues en CPN1 par tranche d'\xE2ge, consommatrices d'alcool et de\
+  \ tabac. Statut matrimonial : non enregistr\xE9."
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 63__table
+  viz_type: table
+  query_mode: raw
+  groupby: []
+  time_grain_sqla: P1D
+  temporal_columns_lookup:
+    MOIS: true
+  all_columns:
+  - MOIS
+  - CPN1
+  - 10-14 ans
+  - 15-17 ans
+  - 18-19 ans
+  - 20-24 ans
+  - 25-29 ans
+  - 30-34 ans
+  - 35-39 ans
+  - 40-44 ans
+  - 45-49 ans
+  - 50-54 ans
+  - AUTRE AGE OU NON RENSEIGNE
+  - TOTAL
+  - DONNEE
+  percent_metrics: []
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: MOIS
+    operator: TEMPORAL_RANGE
+    comparator: previous calendar month
+    clause: WHERE
+    sqlExpression: null
+    isExtra: false
+    isNew: false
+    datasourceWarning: false
+    filterOptionName: filter_1010_cpn_age
+  order_by_cols:
+  - '["MOIS", false]'
+  - '["ORDRE", true]'
+  row_limit: 10000
+  server_page_length: 5
+  order_desc: true
+  table_timestamp_format: smart_date
+  show_cell_bars: false
+  color_pn: false
+  include_search: false
+  extra_form_data: {}
+query_context: null
+cache_timeout: null
+uuid: 9bb07381-14f2-451e-aa8d-95451c63f736
+version: 1.0.0
+dataset_uuid: 808600df-f568-480d-8ce2-9da459260fd8

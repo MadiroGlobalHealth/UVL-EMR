@@ -1,0 +1,48 @@
+slice_name: "Fiche 14 \u2013 CPN : \xE2ge de la grossesse, t\xE9tanos et femmes (MoH)"
+description: "Fiche 14 du Minist\xE8re (version 2023, page 14), consultation pr\xE9\
+  natale: trimestre de la grossesse \xE0 la CPN1 sans / avec risque, protection t\xE9\
+  tanos et dipht\xE9rie, lignes \xAB Femmes \xBB (femmes distinctes du mois)."
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 64__table
+  viz_type: table
+  query_mode: raw
+  groupby: []
+  time_grain_sqla: P1D
+  temporal_columns_lookup:
+    MOIS: true
+  all_columns:
+  - MOIS
+  - RUBRIQUE
+  - LIGNE
+  - NOMBRE
+  percent_metrics: []
+  adhoc_filters:
+  - expressionType: SIMPLE
+    subject: MOIS
+    operator: TEMPORAL_RANGE
+    comparator: previous calendar month
+    clause: WHERE
+    sqlExpression: null
+    isExtra: false
+    isNew: false
+    datasourceWarning: false
+    filterOptionName: filter_1010_cpn_lignes
+  order_by_cols:
+  - '["MOIS", false]'
+  - '["ORDRE", true]'
+  row_limit: 10000
+  server_page_length: 40
+  order_desc: true
+  table_timestamp_format: smart_date
+  show_cell_bars: false
+  color_pn: false
+  include_search: false
+  extra_form_data: {}
+query_context: null
+cache_timeout: null
+uuid: bff2edf7-75ae-4123-8e26-2607b663a012
+version: 1.0.0
+dataset_uuid: d63304b9-470a-4b3d-be11-43af261bfae4
