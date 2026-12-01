@@ -430,6 +430,22 @@ Fails the build on a Keycloak openmrs client role or an inherited role that
               </scripts>
             </configuration>
           </execution>
+          <execution>
+            <!--
+              Fails the build when the vitals header's normal ranges (conceptreferencerange/)
+              and the nurse follow-up form's warnings drift apart (#1003). See the script.
+            -->
+            <id>Check the vital sign ranges</id>
+            <goals>
+              <goal>execute</goal>
+            </goals>
+            <phase>prepare-package</phase>
+            <configuration>
+              <scripts>
+                <script>file://${project.basedir}/../../scripts/check-vital-ranges.groovy</script>
+              </scripts>
+            </configuration>
+          </execution>
         </executions>
         <dependencies>
           <!-- Same Groovy line as the bundled-docker profile's groovy-templates. -->

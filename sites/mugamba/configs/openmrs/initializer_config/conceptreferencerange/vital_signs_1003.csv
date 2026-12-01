@@ -1,0 +1,6 @@
+Uuid,Concept Numeric uuid,Absolute Low,Critical Low,Normal Low,Normal High,Critical High,Absolute High,Criteria
+c99ca888-edb1-45f7-b523-92c07228cbfe,b39db318-d563-4114-bec0-31ad3d254b24,0,,30,60,,99,$patient.getAge() != null && $patient.getAge() < 1
+f4376200-c3dd-4ae0-98c7-e5fa6e60ff45,b39db318-d563-4114-bec0-31ad3d254b24,0,,20,40,,99,$patient.getAge() != null && $patient.getAge() >= 1 && $patient.getAge() < 5
+8ef50945-35a9-4a9f-bc99-4621e7eff035,b39db318-d563-4114-bec0-31ad3d254b24,0,,18,30,,99,$patient.getAge() != null && $patient.getAge() >= 5 && $patient.getAge() < 12
+52c98b93-54de-4f4b-b2ac-a9913c1bce3c,b39db318-d563-4114-bec0-31ad3d254b24,0,10,16,20,24,99,$patient.getAge() == null || $patient.getAge() >= 12
+4e8a3909-7889-41bc-876c-e07641ffab42,46091095-b138-465e-9a7d-17a243932812,0,90,98,,,100,true
