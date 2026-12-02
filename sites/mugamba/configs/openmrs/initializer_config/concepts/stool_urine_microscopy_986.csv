@@ -1,4 +1,4 @@
-Uuid,Void/Retire,Fully specified name:en,Fully specified name:fr,Description:en,Data class,Data type,Answers,_version:1,_order:1000
+Uuid,Void/Retire,Fully specified name:en,Fully specified name:fr,Description:en,Data class,Data type,Answers,_version:1,_order:1100
 6b7fa2a0-d1b2-41c5-8829-79d759ab6b74,,Leukocyturia < 10⁴ / ml,< 10⁴ / ml,Answer of the direct urine examination (BP07): leukocyturia below 10 000 per ml (UVL-EMR#986).,Misc,N/A,,,
 bcf44dff-73d9-42ba-9901-6475c9a25204,,Leukocyturia = 10⁴ / ml,= 10⁴ / ml,Answer of the direct urine examination (BP07): leukocyturia of 10 000 per ml (UVL-EMR#986).,Misc,N/A,,,
 ad4e71fa-b847-4e4f-9c8e-0493dffd6144,,Leukocyturia > 10⁴ / ml,> 10⁴ / ml,Answer of the direct urine examination (BP07): leukocyturia above 10 000 per ml (UVL-EMR#986).,Misc,N/A,,,
