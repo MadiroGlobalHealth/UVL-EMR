@@ -1,0 +1,238 @@
+slice_name: "Objectifs \u2013 situation des 12 cibles"
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 59__table
+  viz_type: table
+  query_mode: aggregate
+  groupby:
+  - expressionType: SQL
+    label: Service
+    sqlExpression: "'<span style=\"font-weight:600\">' || CASE \"ORDRE\"\n WHEN 1\
+      \ THEN 'Registration' WHEN 2 THEN 'Reception and triage' WHEN 3 THEN 'Outpatient\
+      \ consultation'\n WHEN 4 THEN 'Laboratory' WHEN 5 THEN 'Pharmacy' WHEN 6 THEN\
+      \ 'Inpatient care' WHEN 7 THEN 'Radiology'\n WHEN 8 THEN 'Maternity' WHEN 9\
+      \ THEN 'Maternity' WHEN 10 THEN 'Operating theatre' WHEN 11 THEN 'Data quality'\n\
+      \ WHEN 12 THEN 'System use' WHEN 13 THEN 'Timeliness' ELSE \"SERVICE\" END ||\
+      \ '</span>'"
+  time_grain_sqla: P1D
+  temporal_columns_lookup:
+    DEBUT: true
+  metrics:
+  - expressionType: SQL
+    hasCustomLabel: true
+    label: Measured as
+    optionName: metric_measured
+    sqlExpression: "'<span style=\"color:#5b6762\">' || CASE MIN(\"ORDRE\")\n WHEN\
+      \ 1 THEN 'patients registered (count only)'\n WHEN 2 THEN 'visits with vitals\
+      \ \xB7 ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 3 THEN 'visits with a consultation\
+      \ \xB7 ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 4 THEN 'tests with a result \xB7 '\
+      \ || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 5 THEN 'dispensed in the system \xB7\
+      \ ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 6 THEN 'admissions accepted \xB7 '\
+      \ || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990') || ' requests'\n WHEN 7 THEN 'not measured\
+      \ yet'\n WHEN 8 THEN TO_CHAR(SUM(CASE WHEN \"ORDRE\" = 8 THEN \"NUMERATEUR\"\
+      \ END), 'FM999,999,990') || ' deliveries, ' || TO_CHAR(SUM(CASE WHEN \"ORDRE\"\
+      \ = 9 THEN \"NUMERATEUR\" END), 'FM999,999,990') || ' antenatal visits (count)'\n\
+      \ WHEN 10 THEN 'operation protocols filled (count)'\n WHEN 11 THEN 'required\
+      \ fields are enforced by the forms'\n WHEN 12 THEN 'accounts that recorded data\
+      \ \xB7 ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 13 THEN 'entered on the same day \xB7\
+      \ ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990')\n ELSE MAX(\"MESURE\") END || '</span>'"
+  - expressionType: SQL
+    hasCustomLabel: true
+    label: Progress, with the target marked
+    optionName: metric_progress
+    sqlExpression: "'<div style=\"position:relative;height:16px;min-width:180px\"\
+      >'\n || '<div style=\"position:absolute;left:0;right:0;top:4px;height:8px;border-radius:4px;background:#e3e8e5\"\
+      ></div>'\n || '<div style=\"position:absolute;left:0;top:4px;height:8px;border-radius:4px;background:#2e6b57;width:'\
+      \ || (CASE WHEN SUM(\"NUMERATEUR\") IS NOT NULL AND SUM(\"DENOMINATEUR\") >\
+      \ 0 THEN LEAST(100, ROUND(100.0 * SUM(\"NUMERATEUR\") / NULLIF(SUM(\"DENOMINATEUR\"\
+      ), 0))) ELSE 0 END)::text || '%\"></div>'\n || '<div style=\"position:absolute;top:0;height:16px;width:2px;background:#1f2a26;left:calc('\
+      \ || MAX(\"CIBLE\")::text || '% - 2px)\"></div></div>'"
+  - expressionType: SQL
+    hasCustomLabel: true
+    label: Today
+    optionName: metric_today
+    sqlExpression: "'<span style=\"font-weight:600;font-size:14px\">' || CASE\n WHEN\
+      \ SUM(\"NUMERATEUR\") IS NULL THEN '\u2013'\n WHEN SUM(\"DENOMINATEUR\") IS\
+      \ NULL THEN TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990')\n WHEN SUM(\"DENOMINATEUR\"\
+      ) = 0 THEN '\u2013'\n ELSE ROUND(100.0 * SUM(\"NUMERATEUR\") / NULLIF(SUM(\"\
+      DENOMINATEUR\"), 0))::text || CHR(160) || '%' END || '</span>'"
+  - expressionType: SQL
+    hasCustomLabel: true
+    label: Target
+    optionName: metric_target
+    sqlExpression: '''<span style="color:#2e8b57;font-weight:600">'' || MAX("CIBLE")::text
+      || CHR(160) || ''%</span>'''
+  all_columns: []
+  percent_metrics: []
+  adhoc_filters:
+  - clause: WHERE
+    comparator: Mois
+    expressionType: SIMPLE
+    operator: ==
+    operatorId: EQUALS
+    subject: GRAIN
+  - clause: WHERE
+    comparator: 'DATETRUNC(DATETIME("today"), month) : DATEADD(DATETRUNC(DATETIME("today"),
+      month), 1, month)'
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: DEBUT
+  timeseries_limit_metric:
+    expressionType: SQL
+    hasCustomLabel: true
+    label: Order
+    optionName: metric_order
+    sqlExpression: MIN("ORDRE")
+  order_by_cols: []
+  server_pagination: false
+  row_limit: 50
+  server_page_length: 10
+  order_desc: false
+  show_totals: false
+  table_timestamp_format: smart_date
+  page_length: 0
+  include_search: false
+  show_cell_bars: false
+  align_pn: false
+  color_pn: false
+  allow_rearrange_columns: false
+  column_config: {}
+  conditional_formatting: []
+  extra_form_data: {}
+  dashboards:
+  - 6
+query_context: "{\"datasource\":{\"id\":59,\"type\":\"table\"},\"force\":false,\"\
+  queries\":[{\"filters\":[{\"col\":\"GRAIN\",\"op\":\"==\",\"val\":\"Mois\"},{\"\
+  col\":\"DEBUT\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"DATETRUNC(DATETIME(\\\"today\\\
+  \"), month) : DATEADD(DATETRUNC(DATETIME(\\\"today\\\"), month), 1, month)\"}],\"\
+  extras\":{\"time_grain_sqla\":\"P1D\",\"having\":\"\",\"where\":\"\"},\"applied_time_extras\"\
+  :{},\"columns\":[{\"expressionType\":\"SQL\",\"label\":\"Service\",\"sqlExpression\"\
+  :\"'<span style=\\\"font-weight:600\\\">' || CASE \\\"ORDRE\\\"\\n WHEN 1 THEN 'Registration'\
+  \ WHEN 2 THEN 'Reception and triage' WHEN 3 THEN 'Outpatient consultation'\\n WHEN\
+  \ 4 THEN 'Laboratory' WHEN 5 THEN 'Pharmacy' WHEN 6 THEN 'Inpatient care' WHEN 7\
+  \ THEN 'Radiology'\\n WHEN 8 THEN 'Maternity' WHEN 9 THEN 'Maternity' WHEN 10 THEN\
+  \ 'Operating theatre' WHEN 11 THEN 'Data quality'\\n WHEN 12 THEN 'System use' WHEN\
+  \ 13 THEN 'Timeliness' ELSE \\\"SERVICE\\\" END || '</span>'\"}],\"metrics\":[{\"\
+  expressionType\":\"SQL\",\"hasCustomLabel\":true,\"label\":\"Measured as\",\"optionName\"\
+  :\"metric_measured\",\"sqlExpression\":\"'<span style=\\\"color:#5b6762\\\">' ||\
+  \ CASE MIN(\\\"ORDRE\\\")\\n WHEN 1 THEN 'patients registered (count only)'\\n WHEN\
+  \ 2 THEN 'visits with vitals \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990')\
+  \ || ' of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 3 THEN\
+  \ 'visits with a consultation \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990')\
+  \ || ' of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 4 THEN\
+  \ 'tests with a result \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990')\
+  \ || ' of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 5 THEN\
+  \ 'dispensed in the system \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990')\
+  \ || ' of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 6 THEN\
+  \ 'admissions accepted \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990')\
+  \ || ' of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990') || ' requests'\\\
+  n WHEN 7 THEN 'not measured yet'\\n WHEN 8 THEN TO_CHAR(SUM(CASE WHEN \\\"ORDRE\\\
+  \" = 8 THEN \\\"NUMERATEUR\\\" END), 'FM999,999,990') || ' deliveries, ' || TO_CHAR(SUM(CASE\
+  \ WHEN \\\"ORDRE\\\" = 9 THEN \\\"NUMERATEUR\\\" END), 'FM999,999,990') || ' antenatal\
+  \ visits (count)'\\n WHEN 10 THEN 'operation protocols filled (count)'\\n WHEN 11\
+  \ THEN 'required fields are enforced by the forms'\\n WHEN 12 THEN 'accounts that\
+  \ recorded data \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') || '\
+  \ of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 13 THEN 'entered\
+  \ on the same day \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') ||\
+  \ ' of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n ELSE MAX(\\\"\
+  MESURE\\\") END || '</span>'\"},{\"expressionType\":\"SQL\",\"hasCustomLabel\":true,\"\
+  label\":\"Progress, with the target marked\",\"optionName\":\"metric_progress\"\
+  ,\"sqlExpression\":\"'<div style=\\\"position:relative;height:16px;min-width:180px\\\
+  \">'\\n || '<div style=\\\"position:absolute;left:0;right:0;top:4px;height:8px;border-radius:4px;background:#e3e8e5\\\
+  \"></div>'\\n || '<div style=\\\"position:absolute;left:0;top:4px;height:8px;border-radius:4px;background:#2e6b57;width:'\
+  \ || (CASE WHEN SUM(\\\"NUMERATEUR\\\") IS NOT NULL AND SUM(\\\"DENOMINATEUR\\\"\
+  ) > 0 THEN LEAST(100, ROUND(100.0 * SUM(\\\"NUMERATEUR\\\") / NULLIF(SUM(\\\"DENOMINATEUR\\\
+  \"), 0))) ELSE 0 END)::text || '%\\\"></div>'\\n || '<div style=\\\"position:absolute;top:0;height:16px;width:2px;background:#1f2a26;left:calc('\
+  \ || MAX(\\\"CIBLE\\\")::text || '% - 2px)\\\"></div></div>'\"},{\"expressionType\"\
+  :\"SQL\",\"hasCustomLabel\":true,\"label\":\"Today\",\"optionName\":\"metric_today\"\
+  ,\"sqlExpression\":\"'<span style=\\\"font-weight:600;font-size:14px\\\">' || CASE\\\
+  n WHEN SUM(\\\"NUMERATEUR\\\") IS NULL THEN '\u2013'\\n WHEN SUM(\\\"DENOMINATEUR\\\
+  \") IS NULL THEN TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990')\\n WHEN SUM(\\\
+  \"DENOMINATEUR\\\") = 0 THEN '\u2013'\\n ELSE ROUND(100.0 * SUM(\\\"NUMERATEUR\\\
+  \") / NULLIF(SUM(\\\"DENOMINATEUR\\\"), 0))::text || CHR(160) || '%' END || '</span>'\"\
+  },{\"expressionType\":\"SQL\",\"hasCustomLabel\":true,\"label\":\"Target\",\"optionName\"\
+  :\"metric_target\",\"sqlExpression\":\"'<span style=\\\"color:#2e8b57;font-weight:600\\\
+  \">' || MAX(\\\"CIBLE\\\")::text || CHR(160) || '%</span>'\"}],\"orderby\":[[{\"\
+  expressionType\":\"SQL\",\"hasCustomLabel\":true,\"label\":\"Order\",\"optionName\"\
+  :\"metric_order\",\"sqlExpression\":\"MIN(\\\"ORDRE\\\")\"},true]],\"annotation_layers\"\
+  :[],\"row_limit\":50,\"series_limit\":0,\"series_limit_metric\":{\"expressionType\"\
+  :\"SQL\",\"hasCustomLabel\":true,\"label\":\"Order\",\"optionName\":\"metric_order\"\
+  ,\"sqlExpression\":\"MIN(\\\"ORDRE\\\")\"},\"order_desc\":false,\"url_params\":{},\"\
+  custom_params\":{},\"custom_form_data\":{},\"post_processing\":[]}],\"form_data\"\
+  :{\"datasource\":\"59__table\",\"viz_type\":\"table\",\"query_mode\":\"aggregate\"\
+  ,\"groupby\":[{\"expressionType\":\"SQL\",\"label\":\"Service\",\"sqlExpression\"\
+  :\"'<span style=\\\"font-weight:600\\\">' || CASE \\\"ORDRE\\\"\\n WHEN 1 THEN 'Registration'\
+  \ WHEN 2 THEN 'Reception and triage' WHEN 3 THEN 'Outpatient consultation'\\n WHEN\
+  \ 4 THEN 'Laboratory' WHEN 5 THEN 'Pharmacy' WHEN 6 THEN 'Inpatient care' WHEN 7\
+  \ THEN 'Radiology'\\n WHEN 8 THEN 'Maternity' WHEN 9 THEN 'Maternity' WHEN 10 THEN\
+  \ 'Operating theatre' WHEN 11 THEN 'Data quality'\\n WHEN 12 THEN 'System use' WHEN\
+  \ 13 THEN 'Timeliness' ELSE \\\"SERVICE\\\" END || '</span>'\"}],\"time_grain_sqla\"\
+  :\"P1D\",\"temporal_columns_lookup\":{\"DEBUT\":true},\"metrics\":[{\"expressionType\"\
+  :\"SQL\",\"hasCustomLabel\":true,\"label\":\"Measured as\",\"optionName\":\"metric_measured\"\
+  ,\"sqlExpression\":\"'<span style=\\\"color:#5b6762\\\">' || CASE MIN(\\\"ORDRE\\\
+  \")\\n WHEN 1 THEN 'patients registered (count only)'\\n WHEN 2 THEN 'visits with\
+  \ vitals \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') || ' of ' ||\
+  \ TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 3 THEN 'visits with\
+  \ a consultation \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') ||\
+  \ ' of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 4 THEN 'tests\
+  \ with a result \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') || '\
+  \ of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 5 THEN 'dispensed\
+  \ in the system \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') || '\
+  \ of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 6 THEN 'admissions\
+  \ accepted \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') || ' of '\
+  \ || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990') || ' requests'\\n WHEN\
+  \ 7 THEN 'not measured yet'\\n WHEN 8 THEN TO_CHAR(SUM(CASE WHEN \\\"ORDRE\\\" =\
+  \ 8 THEN \\\"NUMERATEUR\\\" END), 'FM999,999,990') || ' deliveries, ' || TO_CHAR(SUM(CASE\
+  \ WHEN \\\"ORDRE\\\" = 9 THEN \\\"NUMERATEUR\\\" END), 'FM999,999,990') || ' antenatal\
+  \ visits (count)'\\n WHEN 10 THEN 'operation protocols filled (count)'\\n WHEN 11\
+  \ THEN 'required fields are enforced by the forms'\\n WHEN 12 THEN 'accounts that\
+  \ recorded data \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') || '\
+  \ of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n WHEN 13 THEN 'entered\
+  \ on the same day \xB7 ' || TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990') ||\
+  \ ' of ' || TO_CHAR(SUM(\\\"DENOMINATEUR\\\"), 'FM999,999,990')\\n ELSE MAX(\\\"\
+  MESURE\\\") END || '</span>'\"},{\"expressionType\":\"SQL\",\"hasCustomLabel\":true,\"\
+  label\":\"Progress, with the target marked\",\"optionName\":\"metric_progress\"\
+  ,\"sqlExpression\":\"'<div style=\\\"position:relative;height:16px;min-width:180px\\\
+  \">'\\n || '<div style=\\\"position:absolute;left:0;right:0;top:4px;height:8px;border-radius:4px;background:#e3e8e5\\\
+  \"></div>'\\n || '<div style=\\\"position:absolute;left:0;top:4px;height:8px;border-radius:4px;background:#2e6b57;width:'\
+  \ || (CASE WHEN SUM(\\\"NUMERATEUR\\\") IS NOT NULL AND SUM(\\\"DENOMINATEUR\\\"\
+  ) > 0 THEN LEAST(100, ROUND(100.0 * SUM(\\\"NUMERATEUR\\\") / NULLIF(SUM(\\\"DENOMINATEUR\\\
+  \"), 0))) ELSE 0 END)::text || '%\\\"></div>'\\n || '<div style=\\\"position:absolute;top:0;height:16px;width:2px;background:#1f2a26;left:calc('\
+  \ || MAX(\\\"CIBLE\\\")::text || '% - 2px)\\\"></div></div>'\"},{\"expressionType\"\
+  :\"SQL\",\"hasCustomLabel\":true,\"label\":\"Today\",\"optionName\":\"metric_today\"\
+  ,\"sqlExpression\":\"'<span style=\\\"font-weight:600;font-size:14px\\\">' || CASE\\\
+  n WHEN SUM(\\\"NUMERATEUR\\\") IS NULL THEN '\u2013'\\n WHEN SUM(\\\"DENOMINATEUR\\\
+  \") IS NULL THEN TO_CHAR(SUM(\\\"NUMERATEUR\\\"), 'FM999,999,990')\\n WHEN SUM(\\\
+  \"DENOMINATEUR\\\") = 0 THEN '\u2013'\\n ELSE ROUND(100.0 * SUM(\\\"NUMERATEUR\\\
+  \") / NULLIF(SUM(\\\"DENOMINATEUR\\\"), 0))::text || CHR(160) || '%' END || '</span>'\"\
+  },{\"expressionType\":\"SQL\",\"hasCustomLabel\":true,\"label\":\"Target\",\"optionName\"\
+  :\"metric_target\",\"sqlExpression\":\"'<span style=\\\"color:#2e8b57;font-weight:600\\\
+  \">' || MAX(\\\"CIBLE\\\")::text || CHR(160) || '%</span>'\"}],\"all_columns\":[],\"\
+  percent_metrics\":[],\"adhoc_filters\":[{\"clause\":\"WHERE\",\"comparator\":\"\
+  Mois\",\"expressionType\":\"SIMPLE\",\"operator\":\"==\",\"operatorId\":\"EQUALS\"\
+  ,\"subject\":\"GRAIN\"},{\"clause\":\"WHERE\",\"comparator\":\"DATETRUNC(DATETIME(\\\
+  \"today\\\"), month) : DATEADD(DATETRUNC(DATETIME(\\\"today\\\"), month), 1, month)\"\
+  ,\"expressionType\":\"SIMPLE\",\"operator\":\"TEMPORAL_RANGE\",\"subject\":\"DEBUT\"\
+  }],\"timeseries_limit_metric\":{\"expressionType\":\"SQL\",\"hasCustomLabel\":true,\"\
+  label\":\"Order\",\"optionName\":\"metric_order\",\"sqlExpression\":\"MIN(\\\"ORDRE\\\
+  \")\"},\"order_by_cols\":[],\"server_pagination\":false,\"row_limit\":50,\"server_page_length\"\
+  :10,\"order_desc\":false,\"show_totals\":false,\"table_timestamp_format\":\"smart_date\"\
+  ,\"page_length\":0,\"include_search\":false,\"show_cell_bars\":false,\"align_pn\"\
+  :false,\"color_pn\":false,\"allow_rearrange_columns\":false,\"column_config\":{},\"\
+  conditional_formatting\":[],\"extra_form_data\":{},\"dashboards\":[6],\"force\"\
+  :false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\":\"\
+  json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: ed808d81-f1fe-4a1a-959e-7ddaf9a45722
+version: 1.0.0
+dataset_uuid: af020383-40b2-4e59-957e-a884b027012f
