@@ -60,16 +60,16 @@ params:
   percent_metrics: []
   adhoc_filters:
   - clause: WHERE
-    comparator: No filter
+    comparator: Last month
     expressionType: SIMPLE
     operator: TEMPORAL_RANGE
     subject: Date de visite
   order_by_cols: []
-  row_limit: 10000
+  row_limit: 50000
   server_page_length: 50
   order_desc: true
   table_timestamp_format: smart_date
-  page_length: 0
+  page_length: 50
   include_search: true
   show_cell_bars: false
   align_pn: true
@@ -79,9 +79,9 @@ params:
   dashboards:
   - 4
   granularity_sqla: Date de visite
-  server_pagination: true
-query_context: '{"datasource":{"id":16,"type":"table"},"force":false,"queries":[{"filters":[{"col":"Date
-  de visite","op":"TEMPORAL_RANGE","val":"No filter"}],"extras":{"time_grain_sqla":"P1D","having":"","where":""},"applied_time_extras":{},"columns":["ID
+  server_pagination: false
+query_context: '{"datasource":{"id":1,"type":"table"},"force":false,"queries":[{"filters":[{"col":"Date
+  de visite","op":"TEMPORAL_RANGE","val":"Last month"}],"extras":{"time_grain_sqla":"P1D","having":"","where":""},"applied_time_extras":{},"columns":["ID
   de visite","Date de visite","Lieu d''accueil","Service (point de prestation)","M\u00e9decin
   traitant","ID du patient","Pr\u00e9nom","Nom","Legacy ID","CNI Burundi","Acte de
   naissance","Date de naissance","\u00c2ge","Sexe","Province","Commune","Zone","Colline","Grossesse","Type
@@ -92,7 +92,7 @@ query_context: '{"datasource":{"id":16,"type":"table"},"force":false,"queries":[
   de laboratoire","Liste des proc\u00e9dures","Nombre de proc\u00e9dures","Co\u00fbt
   des proc\u00e9dures","Liste des m\u00e9dicaments","Nombre de m\u00e9dicaments","M\u00e9decin(s)
   prescripteur(s)","Co\u00fbt des m\u00e9dicaments","Montant de la facture","Assurance","Assurance
-  compl\u00e9mentaire"],"orderby":[],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[]}],"form_data":{"datasource":"16__table","viz_type":"table","slice_id":22,"query_mode":"raw","groupby":[],"time_grain_sqla":"P1D","temporal_columns_lookup":{"Date
+  compl\u00e9mentaire"],"orderby":[],"annotation_layers":[],"row_limit":50000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[]}],"form_data":{"datasource":"1__table","viz_type":"table","slice_id":22,"query_mode":"raw","groupby":[],"time_grain_sqla":"P1D","temporal_columns_lookup":{"Date
   de visite":true,"Date de naissance":true},"metrics":[],"all_columns":["ID de visite","Date
   de visite","Lieu d''accueil","Service (point de prestation)","M\u00e9decin traitant","ID
   du patient","Pr\u00e9nom","Nom","Legacy ID","CNI Burundi","Acte de naissance","Date
@@ -104,10 +104,10 @@ query_context: '{"datasource":{"id":16,"type":"table"},"force":false,"queries":[
   de laboratoire","Liste des proc\u00e9dures","Nombre de proc\u00e9dures","Co\u00fbt
   des proc\u00e9dures","Liste des m\u00e9dicaments","Nombre de m\u00e9dicaments","M\u00e9decin(s)
   prescripteur(s)","Co\u00fbt des m\u00e9dicaments","Montant de la facture","Assurance","Assurance
-  compl\u00e9mentaire"],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","comparator":"No
-  filter","expressionType":"SIMPLE","operator":"TEMPORAL_RANGE","subject":"Date de
-  visite"}],"order_by_cols":[],"row_limit":10000,"server_page_length":50,"order_desc":true,"table_timestamp_format":"smart_date","page_length":0,"include_search":true,"show_cell_bars":false,"align_pn":true,"color_pn":true,"conditional_formatting":[],"extra_form_data":{},"dashboards":[4],"granularity_sqla":"Date
-  de visite","server_pagination":true},"result_format":"json","result_type":"full"}'
+  compl\u00e9mentaire"],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","comparator":"Last
+  month","expressionType":"SIMPLE","operator":"TEMPORAL_RANGE","subject":"Date de
+  visite"}],"order_by_cols":[],"row_limit":50000,"server_page_length":50,"order_desc":true,"table_timestamp_format":"smart_date","page_length":50,"include_search":true,"show_cell_bars":false,"align_pn":true,"color_pn":true,"conditional_formatting":[],"extra_form_data":{},"dashboards":[4],"granularity_sqla":"Date
+  de visite","server_pagination":false},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 5b123b21-5f12-4e32-9709-dc0943db97e3
 version: 1.0.0
