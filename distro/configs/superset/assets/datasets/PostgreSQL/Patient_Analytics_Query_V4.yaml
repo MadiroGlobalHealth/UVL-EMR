@@ -1,81 +1,131 @@
 table_name: Patient Analytics Query V4
 main_dttm_col: Date de visite
-description: null
+description: "Une ligne par visite (patients de test SYNTH-/E2E/QA/TEST/DEMO exclus,\
+  \ comme les fiches MoH et PBF). \xAB Montant de la facture \xBB et les co\xFBts\
+  \ (examens, proc\xE9dures, m\xE9dicaments) = lignes des bons de commande Odoo CONFIRM\xC9\
+  S (\xE9tat \xAB sale \xBB ou \xAB done \xBB) du patient, cr\xE9\xE9es entre le d\xE9\
+  but de la visite (moins 1 h) et sa fin ou la visite suivante (plus 1 h). Les devis\
+  \ en brouillon et les commandes annul\xE9es ne comptent pas : \xE0 l'h\xF4pital\
+  \ un devis n'est jamais factur\xE9 tant qu'il n'est pas confirm\xE9. Le montant\
+  \ comprend la part patient et la part assureur ; il peut d\xE9passer les factures\
+  \ valid\xE9es (factures assureur encore en brouillon) et les encaissements. (#1022)"
 default_endpoint: null
 offset: 0
 cache_timeout: null
 schema: public
 sql: "-- ============================================================================\n\
-  -- UVL-EMR Superset Visits Dashboard \u2014 V5 (performance rewrite of V4)\n-- https://github.com/MadiroGlobalHealth/UVL-EMR/issues/205\n\
-  --\n-- #222 (17 Nov 2026): \xAB Lieu \xBB was the location where the visit was OPENED\
-  \ (reception for\n-- most visits). It is renamed \xAB Lieu d'accueil \xBB, and two\
-  \ columns are added:\n--   \xAB Service (point de prestation) \xBB = location of\
-  \ the visit's consultation encounter:\n--       Outpatient Consultation first, else\
-  \ Inpatient Consultation; if several, the most\n--       recent one (one row per\
-  \ visit, as agreed with the product owner: for FBP what\n--       counts is that\
-  \ a doctor saw the patient);\n--   \xAB M\xE9decin traitant \xBB = \xAB Attending\
-  \ Physician \xBB recorded on that outpatient consultation.\n--\n-- #205 (17 Nov\
-  \ 2026): columns \xAB Pr\xE9nom \xBB, \xAB Nom \xBB, \xAB Legacy ID \xBB, \xAB Type\
-  \ de cas \xBB,\n-- \xAB Type de consultation \xBB, \xAB Cat\xE9gorie de maladie\
-  \ \xBB (visit attributes, no longer only in one\n-- concatenated field), \xAB M\xE9\
-  decin(s) prescripteur(s) \xBB (orderer of the visit's drug orders),\n-- \xAB Assurance\
-  \ \xBB / \xAB Assurance compl\xE9mentaire \xBB from the visit's Payer / Supplementary\
-  \ insurance\n-- (Odoo pricelist only for visits recorded before the Payer attribute\
-  \ existed).\n-- Costs and invoice amount are now per VISIT: Odoo lines of the patient\
-  \ created between the\n-- visit start and its end (or the patient's next visit),\
-  \ not every line of the patient\n-- on every visit (#586).\n--\n-- Behaviour is\
-  \ identical to \"Patient Analytics Query V4\". The ONLY change is\n-- the three\
-  \ cost CTEs (lab_test_cost_data / procedure_cost_data /\n-- drug_cost_data). V4\
-  \ ran a CORRELATED sub-query per (visit x sale_order_line)\n-- row (11,487 executions,\
-  \ each seq-scanning `encounters`) -> ~17s each, ~50s\n-- total -> Superset 60s timeout.\
-  \ V5 pre-computes the per-visit product set once\n-- and joins directly, so the\
-  \ whole query runs in well under a second.\n--\n-- Recommended companion indexes\
-  \ (idempotent):\n--   CREATE INDEX IF NOT EXISTS idx_encounters_visit_uuid ON encounters(visit_uuid);\n\
-  --   CREATE INDEX IF NOT EXISTS idx_sol_customer_uuid     ON sale_order_lines(customer_uuid);\n\
-  --   CREATE INDEX IF NOT EXISTS idx_sol_product_ext_id    ON sale_order_lines(product_external_id);\n\
+  -- UVL-EMR Superset Visits Dashboard: one row per visit (\xAB Patient Analytics\
+  \ Query V4 \xBB)\n-- https://github.com/MadiroGlobalHealth/UVL-EMR/issues/205 #222\
+  \ #586 #717 #718 #1022\n--\n-- #222: \xAB Lieu d'accueil \xBB = location where the\
+  \ visit was opened. \xAB Service (point de\n--   prestation) \xBB = location of\
+  \ the visit's consultation encounter (Outpatient Consultation\n--   first, else\
+  \ Inpatient Consultation; the most recent one). \xAB M\xE9decin traitant \xBB =\n\
+  --   \xAB Attending Physician \xBB recorded on that consultation.\n-- #205: names,\
+  \ Legacy ID, visit attributes (Type de cas, Type de consultation, Cat\xE9gorie de\n\
+  --   maladie, Payer, Supplementary insurance), prescriber(s) of the visit's drug\
+  \ orders.\n--   \xAB Assurance \xBB falls back to the Odoo pricelist for visits\
+  \ recorded before the Payer\n--   attribute existed.\n-- #586: costs and invoice\
+  \ amount are per VISIT: Odoo lines of the patient created between the\n--   visit\
+  \ start (minus 1 h) and its end, or the patient's next visit (plus 1 h).\n--\n--\
+  \ #1022 (14 Dec 2026):\n--   * Billed amounts count CONFIRMED sale orders only (order_state\
+  \ 'sale' or 'done').\n--     Draft quotations are never invoiced at this site (0\
+  \ of 1,802 draft orders of 1-13 Dec\n--     2026 have an invoice; 282 of 291 confirmed\
+  \ orders have a posted invoice) and they held\n--     typing errors of tens of millions\
+  \ of BIF. Cancelled orders stay out.\n--     Applies to \xAB Montant de la facture\
+  \ \xBB and the three cost columns. The pricelist fallback\n--     of \xAB Assurance\
+  \ \xBB still reads any non-cancelled line (it says who pays, not how much).\n--\
+  \   * Test patients (family or given name starting SYNTH-/E2E/QA/TEST/DEMO) are\
+  \ left out,\n--     the same rule as the MoH and PBF datasets.\n--   * Performance:\
+  \ each source table is read ONCE (encounters, orders, observations,\n--     sale_order_lines)\
+  \ into small per-visit sets, instead of 9 scans of encounters, 7 of\n--     orders,\
+  \ 5 of sale_order_lines and 4 of observations; visit attributes are cut with\n--\
+  \     STRPOS/SPLIT_PART instead of a look-ahead regex. Same rows and values otherwise.\n\
   -- ============================================================================\n\
-  \nWITH visit_base AS (\n    SELECT\n        v.visit_id,\n        CAST(v.date_started\
+  \nWITH visit_base AS MATERIALIZED (\n    SELECT\n        v.visit_id,\n        CAST(v.date_started\
   \ AS DATE)                    AS visit_date,\n        v.location               \
   \                       AS location,\n        p.identifiers                    \
   \               AS patient_id,\n        COALESCE(p.birthdate, v.patient_birthdate)\
-  \      AS dob,\n        COALESCE(CAST(v.patient_age_at_visit AS INT), NULL) AS age,\n\
+  \      AS dob,\n        CAST(v.patient_age_at_visit AS INT)             AS age,\n\
   \        COALESCE(p.gender, v.patient_gender)            AS gender,\n        p.address_state_province\
   \                        AS province,   -- hierarchy level 2\n        p.address_county_district\
   \                       AS commune,    -- hierarchy level 3\n        p.address_city\
   \                                  AS zone,       -- hierarchy level 4 (city_village)\n\
   \        p.address_1                                     AS colline,    -- hierarchy\
   \ level 5 (address1)\n        v.visit_uuid,\n        v.patient_uuid,\n        p.given_name,\n\
-  \        p.family_name,\n        v.visit_attributes,\n        v.date_started,\n\
+  \        p.family_name,\n        -- visit attributes \xAB Name: value / Name: value\
+  \ \xBB: the value runs to the next \xAB / \xBB.\n        -- STRPOS/SPLIT_PART instead\
+  \ of a look-ahead regex (#1022: same values, 10x cheaper).\n        CASE WHEN STRPOS('/\
+  \ ' || v.visit_attributes, '/ Case Type: ') > 0\n             THEN SPLIT_PART(SUBSTR('/\
+  \ ' || v.visit_attributes,\n                                    STRPOS('/ ' || v.visit_attributes,\
+  \ '/ Case Type: ') + LENGTH('/ Case Type: ')), '/ ', 1)\n        END           \
+  \                                  AS attr_case_type,\n        CASE WHEN STRPOS('/\
+  \ ' || v.visit_attributes, '/ Consultation type: ') > 0\n             THEN SPLIT_PART(SUBSTR('/\
+  \ ' || v.visit_attributes,\n                                    STRPOS('/ ' || v.visit_attributes,\
+  \ '/ Consultation type: ') + LENGTH('/ Consultation type: ')), '/ ', 1)\n      \
+  \  END                                             AS attr_consultation_type,\n\
+  \        CASE WHEN STRPOS('/ ' || v.visit_attributes, '/ Disease Category: ') >\
+  \ 0\n             THEN SPLIT_PART(SUBSTR('/ ' || v.visit_attributes,\n         \
+  \                           STRPOS('/ ' || v.visit_attributes, '/ Disease Category:\
+  \ ') + LENGTH('/ Disease Category: ')), '/ ', 1)\n        END                  \
+  \                           AS attr_disease_category,\n        CASE WHEN STRPOS('/\
+  \ ' || v.visit_attributes, '/ Payer: ') > 0\n             THEN SPLIT_PART(SUBSTR('/\
+  \ ' || v.visit_attributes,\n                                    STRPOS('/ ' || v.visit_attributes,\
+  \ '/ Payer: ') + LENGTH('/ Payer: ')), '/ ', 1)\n        END                   \
+  \                          AS attr_payer,\n        CASE WHEN STRPOS('/ ' || v.visit_attributes,\
+  \ '/ Supplementary insurance: ') > 0\n             THEN SPLIT_PART(SUBSTR('/ ' ||\
+  \ v.visit_attributes,\n                                    STRPOS('/ ' || v.visit_attributes,\
+  \ '/ Supplementary insurance: ') + LENGTH('/ Supplementary insurance: ')), '/ ',\
+  \ 1)\n        END                                             AS attr_supplementary,\n\
   \        -- window used to attach Odoo sale lines to this visit (#205/#586)\n  \
   \      v.date_started - INTERVAL '1 hour'              AS bill_from,\n        COALESCE(v.date_stopped,\n\
   \                 LEAD(v.date_started) OVER (PARTITION BY v.patient_uuid ORDER BY\
   \ v.date_started, v.visit_id),\n                 'infinity'::timestamp) + INTERVAL\
   \ '1 hour' AS bill_to\n    FROM visits v\n    LEFT JOIN patients p\n        ON v.patient_uuid\
-  \ = p.patient_uuid\n    WHERE COALESCE(v.visit_voided, false) = false\n),\n\npregnancy_status\
-  \ AS (\n    SELECT\n        vb.visit_id,\n        CASE WHEN COUNT(o.obs_id) > 0\
-  \ THEN 'Yes' ELSE '-' END AS pregnancy\n    FROM visit_base vb\n    LEFT JOIN observations\
-  \ o\n        ON o.visit_uuid = vb.visit_uuid\n        AND COALESCE(o.obs_voided,\
-  \ false) = false\n        AND (\n            o.question_label   ILIKE '%pregnan%'\n\
-  \            OR o.question_mapping ILIKE '%pregnan%'\n            OR o.answer_text\
-  \      ILIKE '%pregnan%'\n        )\n    GROUP BY vb.visit_id\n),\n\n-- Chief complaint(s)\
+  \ = p.patient_uuid\n    WHERE COALESCE(v.visit_voided, false) = false\n      --\
+  \ test patients (same rule as the MoH / PBF datasets)\n      AND NOT (COALESCE(p.family_name,\
+  \ '') ~* '^(SYNTH-|E2E|QA|TEST|DEMO)'\n            OR COALESCE(p.given_name,  '')\
+  \ ~* '^(SYNTH-|E2E|QA|TEST|DEMO)')\n),\n\n-- every encounter of the visits, read\
+  \ once (voided kept: Odoo products of voided encounters\n-- still count towards\
+  \ costs, as before)\nenc AS MATERIALIZED (\n    SELECT\n        vb.visit_id,\n \
+  \       vb.visit_uuid,\n        e.encounter_id,\n        e.encounter_uuid,\n   \
+  \     e.encounter_type,\n        e.encounter_type_uuid,\n        e.location,\n \
+  \       e.encounter_datetime,\n        COALESCE(e.encounter_voided, false) AS enc_voided\n\
+  \    FROM visit_base vb\n    JOIN encounters e\n        ON e.visit_uuid = vb.visit_uuid\n\
+  ),\n\n-- every order of those encounters, read once, with its category flags\nord\
+  \ AS MATERIALIZED (\n    SELECT\n        en.visit_id,\n        en.visit_uuid,\n\
+  \        en.enc_voided,\n        o.order_id,\n        o.order_name,\n        o.concept_uuid,\n\
+  \        o.drug_uuid,\n        o.drug_name,\n        o.orderer,\n        COALESCE(o.order_type_name\
+  \ ILIKE '%test%', false)                               AS is_test,\n        COALESCE(o.order_type_name\
+  \ ILIKE '%procedure%', false)                          AS is_proc,\n        COALESCE(o.order_type_name\
+  \ ILIKE '%drug%' OR o.drug_name IS NOT NULL, false)    AS is_drug\n    FROM enc\
+  \ en\n    JOIN orders o\n        ON o.encounter_uuid = en.encounter_uuid\n    WHERE\
+  \ COALESCE(o.voided, false) = false\n      AND o.order_action NOT ILIKE '%DISCONTINUE%'\n\
+  ),\n\n-- the observations this report reads, in one scan\nobs AS MATERIALIZED (\n\
+  \    SELECT\n        o.visit_uuid,\n        o.patient_uuid,\n        o.encounter_uuid,\n\
+  \        o.question_uuid,\n        o.answer_text,\n        o.answer_coded,\n   \
+  \     o.obs_date_time,\n        (   o.question_label   ILIKE '%pregnan%'\n     \
+  \    OR o.question_mapping ILIKE '%pregnan%'\n         OR o.answer_text      ILIKE\
+  \ '%pregnan%')              AS is_pregnancy,\n        o.question_label ILIKE '%chief\
+  \ complaint%'             AS is_complaint,\n        o.question_label ILIKE 'birth\
+  \ certificate%'            AS is_birth_cert\n    FROM observations o\n    WHERE\
+  \ COALESCE(o.obs_voided, false) = false\n      AND (   o.question_label   ILIKE\
+  \ '%pregnan%'\n           OR o.question_mapping ILIKE '%pregnan%'\n           OR\
+  \ o.answer_text      ILIKE '%pregnan%'\n           OR o.question_label   ILIKE '%chief\
+  \ complaint%'\n           OR o.question_label   ILIKE 'birth certificate%'\n   \
+  \        OR o.question_uuid = 'caa77817-7440-4cef-8d94-555733f23a5a')   -- Attending\
+  \ Physician\n),\n\npregnancy_status AS (\n    SELECT DISTINCT visit_uuid, 'Yes'::text\
+  \ AS pregnancy\n    FROM obs\n    WHERE is_pregnancy\n),\n\n-- Chief complaint(s)\
   \ captured during the visit (concept 'Chief complaint (text)').\nchief_complaint_data\
-  \ AS (\n    SELECT\n        vb.visit_id,\n        STRING_AGG(DISTINCT COALESCE(o.answer_text,\
-  \ o.answer_coded), '; ') AS chief_complaints\n    FROM visit_base vb\n    JOIN observations\
-  \ o\n        ON o.visit_uuid = vb.visit_uuid\n        AND COALESCE(o.obs_voided,\
-  \ false) = false\n        AND o.question_label ILIKE '%chief complaint%'\n    GROUP\
-  \ BY vb.visit_id\n),\n\n-- Birth certificate info (children) \u2014 free-text obs\
-  \ on concept 'Birth certificate',\n-- captured at registration (patient-scoped,\
-  \ so it shows on every visit row).\nbirth_certificate_data AS (\n    SELECT\n  \
-  \      vb.visit_id,\n        STRING_AGG(DISTINCT COALESCE(o.answer_text, o.answer_coded),\
-  \ '; ') AS birth_certificate\n    FROM visit_base vb\n    JOIN observations o\n\
-  \        ON o.patient_uuid = vb.patient_uuid\n        AND COALESCE(o.obs_voided,\
-  \ false) = false\n        AND o.question_label ILIKE 'birth certificate%'\n    GROUP\
-  \ BY vb.visit_id\n),\n\nencounter_data AS (\n    SELECT\n        vb.visit_id,\n\
-  \        STRING_AGG(DISTINCT e.encounter_type, ', ') AS encounter_list,\n      \
-  \  COUNT(DISTINCT e.encounter_id)              AS encounter_count\n    FROM visit_base\
-  \ vb\n    LEFT JOIN encounters e\n        ON e.visit_uuid = vb.visit_uuid\n    \
-  \    AND COALESCE(e.encounter_voided, false) = false\n    GROUP BY vb.visit_id\n\
-  ),\n\ndiagnosis_data AS (\n    SELECT\n        vb.visit_id,\n        STRING_AGG(DISTINCT\
+  \ AS (\n    SELECT visit_uuid,\n           STRING_AGG(DISTINCT COALESCE(answer_text,\
+  \ answer_coded), '; ') AS chief_complaints\n    FROM obs\n    WHERE is_complaint\n\
+  \    GROUP BY visit_uuid\n),\n\n-- Birth certificate info (children): patient-scoped,\
+  \ so it shows on every visit row.\nbirth_certificate_data AS (\n    SELECT patient_uuid,\n\
+  \           STRING_AGG(DISTINCT COALESCE(answer_text, answer_coded), '; ') AS birth_certificate\n\
+  \    FROM obs\n    WHERE is_birth_cert\n    GROUP BY patient_uuid\n),\n\nencounter_data\
+  \ AS (\n    SELECT visit_id,\n           STRING_AGG(DISTINCT encounter_type, ',\
+  \ ') AS encounter_list,\n           COUNT(DISTINCT encounter_id)              AS\
+  \ encounter_count\n    FROM enc\n    WHERE NOT enc_voided\n    GROUP BY visit_id\n\
+  ),\n\ndiagnosis_data AS (\n    SELECT\n        en.visit_id,\n        STRING_AGG(DISTINCT\
   \ COALESCE(c.name, ed.diagnosis_non_coded), '; ') AS diagnosis_list,\n        COUNT(DISTINCT\
   \ ed.diagnosis_id)                                     AS diagnosis_count,\n   \
   \     STRING_AGG(DISTINCT CASE\n            WHEN UPPER(ed.certainty) = 'CONFIRMED'\n\
@@ -83,110 +133,68 @@ sql: "-- =======================================================================
   \                                                         AS confirmed_diagnosis_list,\n\
   \        COUNT(DISTINCT CASE\n            WHEN UPPER(ed.certainty) = 'CONFIRMED'\
   \ THEN ed.diagnosis_id\n        END)                                           \
-  \                     AS confirmed_diagnosis_count\n    FROM visit_base vb\n   \
-  \ LEFT JOIN encounters e\n        ON e.visit_uuid = vb.visit_uuid\n        AND COALESCE(e.encounter_voided,\
-  \ false) = false\n    LEFT JOIN encounter_diagnoses ed\n        ON ed.encounter_id\
-  \ = e.encounter_id\n        AND COALESCE(ed.voided, false) = false\n    LEFT JOIN\
-  \ concepts c\n        ON c.concept_id = ed.diagnosis_coded\n        AND COALESCE(c.retired,\
-  \ false) = false\n        AND c.locale = 'en'\n    GROUP BY vb.visit_id\n),\n\n\
-  lab_test_data AS (\n    SELECT\n        vb.visit_id,\n        STRING_AGG(DISTINCT\
-  \ COALESCE(c.name, o.order_name), '; ') AS lab_tests_list,\n        COUNT(DISTINCT\
-  \ o.order_id)                                AS lab_test_count\n    FROM visit_base\
-  \ vb\n    LEFT JOIN encounters e\n        ON e.visit_uuid = vb.visit_uuid\n    \
-  \    AND COALESCE(e.encounter_voided, false) = false\n    LEFT JOIN orders o\n \
-  \       ON o.encounter_uuid = e.encounter_uuid\n        AND COALESCE(o.voided, false)\
-  \ = false\n        AND o.order_type_name ILIKE '%test%'\n        AND o.order_action\
-  \ NOT ILIKE '%DISCONTINUE%'\n    LEFT JOIN concepts c\n        ON c.uuid = o.concept_uuid\n\
+  \                     AS confirmed_diagnosis_count\n    FROM enc en\n    JOIN encounter_diagnoses\
+  \ ed\n        ON ed.encounter_id = en.encounter_id\n        AND COALESCE(ed.voided,\
+  \ false) = false\n    LEFT JOIN concepts c\n        ON c.concept_id = ed.diagnosis_coded\n\
   \        AND COALESCE(c.retired, false) = false\n        AND c.locale = 'en'\n \
-  \   GROUP BY vb.visit_id\n),\n\nprocedure_data AS (\n    SELECT\n        vb.visit_id,\n\
-  \        STRING_AGG(DISTINCT COALESCE(c.name, o.order_name), ', ') AS procedure_list,\n\
-  \        COUNT(DISTINCT o.order_id)                                AS procedure_count\n\
-  \    FROM visit_base vb\n    LEFT JOIN encounters e\n        ON e.visit_uuid = vb.visit_uuid\n\
-  \        AND COALESCE(e.encounter_voided, false) = false\n    LEFT JOIN orders o\n\
-  \        ON o.encounter_uuid = e.encounter_uuid\n        AND COALESCE(o.voided,\
-  \ false) = false\n        AND o.order_type_name ILIKE '%procedure%'\n        AND\
-  \ o.order_action NOT ILIKE '%DISCONTINUE%'\n    LEFT JOIN concepts c\n        ON\
-  \ c.uuid = o.concept_uuid\n        AND COALESCE(c.retired, false) = false\n    \
-  \    AND c.locale = 'en'\n    GROUP BY vb.visit_id\n),\n\ndrug_data AS (\n    SELECT\n\
-  \        vb.visit_id,\n        STRING_AGG(DISTINCT COALESCE(o.drug_name, o.order_name),\
-  \ '; ') AS drugs_list,\n        COUNT(DISTINCT o.order_id)                     \
-  \                AS drug_count\n    FROM visit_base vb\n    LEFT JOIN encounters\
-  \ e\n        ON e.visit_uuid = vb.visit_uuid\n        AND COALESCE(e.encounter_voided,\
-  \ false) = false\n    LEFT JOIN orders o\n        ON o.encounter_uuid = e.encounter_uuid\n\
-  \        AND COALESCE(o.voided, false) = false\n        AND (\n            o.order_type_name\
-  \ ILIKE '%drug%'\n            OR o.drug_name IS NOT NULL\n        )\n        AND\
-  \ o.order_action NOT ILIKE '%DISCONTINUE%'\n    GROUP BY vb.visit_id\n),\n\n-- ---------------------------------------------------------------------------\n\
-  -- Per-visit product sets (computed ONCE) \u2014 replaces V4's correlated sub-queries\n\
-  -- ---------------------------------------------------------------------------\n\
-  visit_test_products AS (\n    SELECT DISTINCT e.visit_uuid, o.concept_uuid AS product_uuid\n\
-  \    FROM orders o\n    JOIN encounters e ON e.encounter_uuid = o.encounter_uuid\n\
-  \    WHERE COALESCE(o.voided, false) = false\n      AND o.order_type_name ILIKE\
-  \ '%test%'\n      AND o.order_action NOT ILIKE '%DISCONTINUE%'\n      AND o.concept_uuid\
-  \ IS NOT NULL\n),\n\nvisit_procedure_products AS (\n    SELECT DISTINCT e.visit_uuid,\
-  \ o.concept_uuid AS product_uuid\n    FROM orders o\n    JOIN encounters e ON e.encounter_uuid\
-  \ = o.encounter_uuid\n    WHERE COALESCE(o.voided, false) = false\n      AND o.order_type_name\
-  \ ILIKE '%procedure%'\n      AND o.order_action NOT ILIKE '%DISCONTINUE%'\n    \
-  \  AND o.concept_uuid IS NOT NULL\n),\n\nvisit_drug_products AS (\n    SELECT DISTINCT\
-  \ e.visit_uuid, COALESCE(o.drug_uuid, o.concept_uuid) AS product_uuid\n    FROM\
-  \ orders o\n    JOIN encounters e ON e.encounter_uuid = o.encounter_uuid\n    WHERE\
-  \ COALESCE(o.voided, false) = false\n      AND (o.order_type_name ILIKE '%drug%'\
-  \ OR o.drug_name IS NOT NULL)\n      AND o.order_action NOT ILIKE '%DISCONTINUE%'\n\
-  \      AND COALESCE(o.drug_uuid, o.concept_uuid) IS NOT NULL\n),\n\nlab_test_cost_data\
-  \ AS (\n    SELECT\n        vb.visit_id,\n        COALESCE(SUM(sol.subtotal), 0)\
-  \ AS lab_test_cost\n    FROM visit_base vb\n    JOIN visit_test_products vtp\n \
-  \       ON vtp.visit_uuid = vb.visit_uuid\n    JOIN sale_order_lines sol\n     \
-  \   ON sol.customer_uuid       = vb.patient_uuid\n        AND sol.product_external_id\
-  \ = vtp.product_uuid\n        AND sol.order_state NOT ILIKE '%cancel%'\n       \
-  \ AND sol.line_creation_date >= vb.bill_from\n        AND sol.line_creation_date\
-  \ <  vb.bill_to\n    GROUP BY vb.visit_id\n),\n\nprocedure_cost_data AS (\n    SELECT\n\
-  \        vb.visit_id,\n        COALESCE(SUM(sol.subtotal), 0) AS procedure_cost\n\
-  \    FROM visit_base vb\n    JOIN visit_procedure_products vpp\n        ON vpp.visit_uuid\
-  \ = vb.visit_uuid\n    JOIN sale_order_lines sol\n        ON sol.customer_uuid \
-  \      = vb.patient_uuid\n        AND sol.product_external_id = vpp.product_uuid\n\
-  \        AND sol.order_state NOT ILIKE '%cancel%'\n        AND sol.line_creation_date\
-  \ >= vb.bill_from\n        AND sol.line_creation_date <  vb.bill_to\n    GROUP BY\
-  \ vb.visit_id\n),\n\ndrug_cost_data AS (\n    SELECT\n        vb.visit_id,\n   \
-  \     COALESCE(SUM(sol.subtotal), 0) AS drug_cost\n    FROM visit_base vb\n    JOIN\
-  \ visit_drug_products vdp\n        ON vdp.visit_uuid = vb.visit_uuid\n    JOIN sale_order_lines\
-  \ sol\n        ON sol.customer_uuid       = vb.patient_uuid\n        AND sol.product_external_id\
-  \ = vdp.product_uuid\n        AND sol.order_state NOT ILIKE '%cancel%'\n       \
-  \ AND sol.line_creation_date >= vb.bill_from\n        AND sol.line_creation_date\
-  \ <  vb.bill_to\n    GROUP BY vb.visit_id\n),\n\ninvoice_data AS (\n    SELECT\n\
-  \        vb.visit_id,\n        COALESCE(SUM(sol.subtotal), 0) AS invoice_sum\n \
-  \   FROM visit_base vb\n    LEFT JOIN sale_order_lines sol\n        ON sol.customer_uuid\
-  \ = vb.patient_uuid\n        AND sol.order_state NOT ILIKE '%cancel%'\n        AND\
-  \ sol.line_creation_date >= vb.bill_from\n        AND sol.line_creation_date < \
-  \ vb.bill_to\n    GROUP BY vb.visit_id\n),\n\n-- \"Insurance\": Odoo pricelist is\
-  \ the only insurance signal in prod\n-- (coverage tiers Insurance 50%..100%, not\
-  \ insurer names).\n-- #222: service point = location of the visit's consultation\
-  \ (outpatient first, latest wins)\nservice_point AS (\n    SELECT DISTINCT ON (vb.visit_id)\n\
-  \        vb.visit_id,\n        e.location       AS service_location,\n        e.encounter_uuid\
-  \ AS consult_encounter_uuid\n    FROM visit_base vb\n    JOIN encounters e\n   \
-  \     ON e.visit_uuid = vb.visit_uuid\n        AND COALESCE(e.encounter_voided,\
-  \ false) = false\n        AND e.encounter_type_uuid IN ('0ff55309-1897-476b-a647-c7c180b102c8',\
-  \   -- Outpatient Consultation\n                                      '43f383ec-90fd-4273-be45-9c1906dda9aa')\
-  \   -- Inpatient Consultation\n    ORDER BY vb.visit_id,\n             (e.encounter_type_uuid\
-  \ = '0ff55309-1897-476b-a647-c7c180b102c8') DESC,\n             e.encounter_datetime\
-  \ DESC, e.encounter_id DESC\n),\n\n-- #205: prescriber(s) of the visit's drug orders\n\
-  prescriber_data AS (\n    SELECT\n        vb.visit_id,\n        STRING_AGG(DISTINCT\
-  \ pr.name, '; ') AS prescribers\n    FROM visit_base vb\n    JOIN encounters e\n\
-  \        ON e.visit_uuid = vb.visit_uuid\n        AND COALESCE(e.encounter_voided,\
-  \ false) = false\n    JOIN orders o\n        ON o.encounter_uuid = e.encounter_uuid\n\
-  \        AND COALESCE(o.voided, false) = false\n        AND (o.order_type_name ILIKE\
-  \ '%drug%' OR o.drug_name IS NOT NULL)\n        AND o.order_action NOT ILIKE '%DISCONTINUE%'\n\
-  \    JOIN providers pr\n        ON pr.provider_id = CAST(o.orderer AS INTEGER)\n\
-  \    GROUP BY vb.visit_id\n),\n\n-- #222: treating doctor = \xAB Attending Physician\
-  \ \xBB on that consultation\ntreating_doctor AS (\n    SELECT\n        sp.visit_id,\n\
-  \        (ARRAY_AGG(o.answer_text ORDER BY o.obs_date_time DESC))[1] AS doctor\n\
-  \    FROM service_point sp\n    JOIN observations o\n        ON o.encounter_uuid\
-  \ = sp.consult_encounter_uuid\n        AND COALESCE(o.obs_voided, false) = false\n\
-  \        AND o.question_uuid = 'caa77817-7440-4cef-8d94-555733f23a5a'\n    GROUP\
-  \ BY sp.visit_id\n),\n\ninsurance_data AS (\n    SELECT DISTINCT ON (vb.visit_id)\n\
-  \        vb.visit_id,\n        COALESCE(sol.pricelist, '-') AS insurance\n    FROM\
-  \ visit_base vb\n    LEFT JOIN sale_order_lines sol\n        ON sol.customer_uuid\
-  \ = vb.patient_uuid\n        AND sol.order_state NOT ILIKE '%cancel%'\n        AND\
-  \ sol.line_creation_date >= vb.bill_from\n        AND sol.line_creation_date < \
-  \ vb.bill_to\n    ORDER BY vb.visit_id, sol.line_creation_date DESC\n)\n\nSELECT\n\
+  \   WHERE NOT en.enc_voided\n    GROUP BY en.visit_id\n),\n\n-- lab tests, procedures,\
+  \ drugs and prescribers of the visit (non-voided encounters)\norder_data AS (\n\
+  \    SELECT\n        od.visit_id,\n        STRING_AGG(DISTINCT COALESCE(c.name,\
+  \ od.order_name), '; ')  FILTER (WHERE od.is_test) AS lab_tests_list,\n        COUNT(DISTINCT\
+  \ od.order_id)                                 FILTER (WHERE od.is_test) AS lab_test_count,\n\
+  \        STRING_AGG(DISTINCT COALESCE(c.name, od.order_name), ', ')  FILTER (WHERE\
+  \ od.is_proc) AS procedure_list,\n        COUNT(DISTINCT od.order_id)          \
+  \                       FILTER (WHERE od.is_proc) AS procedure_count,\n        STRING_AGG(DISTINCT\
+  \ COALESCE(od.drug_name, od.order_name), '; ') FILTER (WHERE od.is_drug) AS drugs_list,\n\
+  \        COUNT(DISTINCT od.order_id)                                 FILTER (WHERE\
+  \ od.is_drug) AS drug_count\n    FROM ord od\n    LEFT JOIN concepts c\n       \
+  \ ON c.uuid = od.concept_uuid\n        AND COALESCE(c.retired, false) = false\n\
+  \        AND c.locale = 'en'\n        AND (od.is_test OR od.is_proc)\n    WHERE\
+  \ NOT od.enc_voided\n      AND (od.is_test OR od.is_proc OR od.is_drug)\n    GROUP\
+  \ BY od.visit_id\n),\n\nprescriber_data AS (\n    SELECT\n        od.visit_id,\n\
+  \        STRING_AGG(DISTINCT pr.name, '; ') AS prescribers\n    FROM ord od\n  \
+  \  JOIN providers pr\n        ON pr.provider_id = CAST(od.orderer AS INTEGER)\n\
+  \    WHERE NOT od.enc_voided\n      AND od.is_drug\n    GROUP BY od.visit_id\n),\n\
+  \n-- per-visit product set (any encounter of the visit), one row per (visit, product)\n\
+  visit_products AS (\n    SELECT visit_uuid, product_uuid,\n           BOOL_OR(cat\
+  \ = 't') AS is_test,\n           BOOL_OR(cat = 'p') AS is_proc,\n           BOOL_OR(cat\
+  \ = 'd') AS is_drug\n    FROM (\n        SELECT visit_uuid, concept_uuid AS product_uuid,\
+  \ 't' AS cat FROM ord WHERE is_test AND concept_uuid IS NOT NULL\n        UNION\
+  \ ALL\n        SELECT visit_uuid, concept_uuid, 'p' FROM ord WHERE is_proc AND concept_uuid\
+  \ IS NOT NULL\n        UNION ALL\n        SELECT visit_uuid, COALESCE(drug_uuid,\
+  \ concept_uuid), 'd' FROM ord WHERE is_drug AND COALESCE(drug_uuid, concept_uuid)\
+  \ IS NOT NULL\n    ) x\n    GROUP BY visit_uuid, product_uuid\n),\n\n-- Odoo sale\
+  \ lines of the visit's billing window, read once (cancelled orders out)\nvisit_lines\
+  \ AS MATERIALIZED (\n    SELECT\n        vb.visit_id,\n        vb.visit_uuid,\n\
+  \        sol.product_external_id,\n        sol.subtotal,\n        sol.pricelist,\n\
+  \        sol.line_creation_date,\n        sol.order_state IN ('sale', 'done') AS\
+  \ is_billed      -- confirmed sale order (#1022)\n    FROM visit_base vb\n    JOIN\
+  \ sale_order_lines sol\n        ON sol.customer_uuid = vb.patient_uuid\n       \
+  \ AND sol.order_state NOT ILIKE '%cancel%'\n        AND sol.line_creation_date >=\
+  \ vb.bill_from\n        AND sol.line_creation_date <  vb.bill_to\n),\n\ncost_data\
+  \ AS (\n    SELECT\n        vl.visit_id,\n        SUM(vl.subtotal) FILTER (WHERE\
+  \ vl.is_billed)               AS invoice_sum,\n        SUM(vl.subtotal) FILTER (WHERE\
+  \ vl.is_billed AND vp.is_test) AS lab_test_cost,\n        SUM(vl.subtotal) FILTER\
+  \ (WHERE vl.is_billed AND vp.is_proc) AS procedure_cost,\n        SUM(vl.subtotal)\
+  \ FILTER (WHERE vl.is_billed AND vp.is_drug) AS drug_cost\n    FROM visit_lines\
+  \ vl\n    LEFT JOIN visit_products vp\n        ON vp.visit_uuid   = vl.visit_uuid\n\
+  \        AND vp.product_uuid = vl.product_external_id\n    GROUP BY vl.visit_id\n\
+  ),\n\n-- pricelist of the visit's latest Odoo line (fallback for \xAB Assurance\
+  \ \xBB)\ninsurance_data AS (\n    SELECT DISTINCT ON (visit_id)\n        visit_id,\n\
+  \        pricelist AS insurance\n    FROM visit_lines\n    ORDER BY visit_id, line_creation_date\
+  \ DESC\n),\n\n-- #222: service point = location of the visit's consultation (outpatient\
+  \ first, latest wins)\nservice_point AS (\n    SELECT DISTINCT ON (visit_id)\n \
+  \       visit_id,\n        location       AS service_location,\n        encounter_uuid\
+  \ AS consult_encounter_uuid\n    FROM enc\n    WHERE NOT enc_voided\n      AND encounter_type_uuid\
+  \ IN ('0ff55309-1897-476b-a647-c7c180b102c8',   -- Outpatient Consultation\n   \
+  \                               '43f383ec-90fd-4273-be45-9c1906dda9aa')   -- Inpatient\
+  \ Consultation\n    ORDER BY visit_id,\n             (encounter_type_uuid = '0ff55309-1897-476b-a647-c7c180b102c8')\
+  \ DESC,\n             encounter_datetime DESC, encounter_id DESC\n),\n\n-- #222:\
+  \ treating doctor = \xAB Attending Physician \xBB on that consultation\ntreating_doctor\
+  \ AS (\n    SELECT\n        sp.visit_id,\n        (ARRAY_AGG(o.answer_text ORDER\
+  \ BY o.obs_date_time DESC))[1] AS doctor\n    FROM service_point sp\n    JOIN obs\
+  \ o\n        ON o.encounter_uuid = sp.consult_encounter_uuid\n        AND o.question_uuid\
+  \ = 'caa77817-7440-4cef-8d94-555733f23a5a'\n    GROUP BY sp.visit_id\n)\n\nSELECT\n\
   \    vb.visit_id                                 AS \"ID de visite\",\n    vb.visit_date\
   \                               AS \"Date de visite\",\n    vb.location        \
   \                         AS \"Lieu d'accueil\",\n    COALESCE(sp.service_location,\
@@ -195,66 +203,60 @@ sql: "-- =======================================================================
   \          WHEN vb.patient_id LIKE '%UVL ID:%' THEN\n              TRIM(SPLIT_PART(\n\
   \                  SUBSTRING(vb.patient_id FROM POSITION('UVL ID: ' IN vb.patient_id)\
   \ + LENGTH('UVL ID: ')),\n                  ',', 1))\n          ELSE vb.patient_id\n\
-  \      END,\n      '([A-Za-z])([0-9])', \n      '\\1-\\2'\n    )               \
-  \                            AS \"ID du patient\",\n    COALESCE(vb.given_name,\
-  \ '-')                AS \"Pr\xE9nom\",\n    COALESCE(vb.family_name, '-')     \
-  \          AS \"Nom\",\n    COALESCE(TRIM(SPLIT_PART(SUBSTRING(vb.patient_id FROM\
-  \ 'Legacy ID: ([^,]+)'), ',', 1)), '-')\n                                      \
-  \          AS \"Legacy ID\",\n    CASE\n        WHEN vb.patient_id LIKE '%Burundi\
-  \ CNI:%' THEN\n            TRIM(SPLIT_PART(\n                SUBSTRING(vb.patient_id\
-  \ FROM POSITION('Burundi CNI: ' IN vb.patient_id) + LENGTH('Burundi CNI: ')),\n\
-  \                ',', 1))\n        ELSE '-'\n    END                           \
-  \              AS \"CNI Burundi\",\n    COALESCE(bcd.birth_certificate, '-')   \
-  \     AS \"Acte de naissance\",\n    vb.dob                                    \
-  \  AS \"Date de naissance\",\n    vb.age                                      AS\
-  \ \"\xC2ge\",\n    vb.gender                                   AS \"Sexe\",\n  \
-  \  COALESCE(vb.province, '-')                  AS \"Province\",\n    COALESCE(vb.commune,\
-  \ '-')                   AS \"Commune\",\n    COALESCE(vb.zone, '-')           \
-  \           AS \"Zone\",\n    COALESCE(vb.colline, '-')                   AS \"\
-  Colline\",\n    COALESCE(ps.pregnancy, '-')                 AS \"Grossesse\",\n\
-  \    COALESCE(NULLIF(TRIM(SUBSTRING(vb.visit_attributes FROM '(?:^|/ )Case Type:\
-  \ ((?:[^/]|/(?! ))*)')), ''), '-')\n                                           \
-  \     AS \"Type de cas\",\n    COALESCE(NULLIF(TRIM(SUBSTRING(vb.visit_attributes\
-  \ FROM '(?:^|/ )Consultation type: ((?:[^/]|/(?! ))*)')), ''), '-')\n          \
-  \                                      AS \"Type de consultation\",\n    COALESCE(NULLIF(TRIM(SUBSTRING(vb.visit_attributes\
-  \ FROM '(?:^|/ )Disease Category: ((?:[^/]|/(?! ))*)')), ''), '-')\n           \
-  \                                     AS \"Cat\xE9gorie de maladie\",\n    COALESCE(ccd.chief_complaints,\
-  \ '-')         AS \"Motifs de consultation\",\n    COALESCE(ed.encounter_list, '')\
-  \             AS \"Liste des rencontres\",\n    COALESCE(ed.encounter_count, 0)\
-  \             AS \"Nombre de rencontres\",\n    COALESCE(dd.diagnosis_list, '')\
-  \             AS \"Liste des diagnostics\",\n    COALESCE(dd.diagnosis_count, 0)\
-  \             AS \"Nombre de diagnostics\",\n    COALESCE(dd.confirmed_diagnosis_list,\
-  \ '')   AS \"Liste des diagnostics confirm\xE9s\",\n    COALESCE(dd.confirmed_diagnosis_count,\
-  \ 0)   AS \"Nombre de diagnostics confirm\xE9s\",\n    COALESCE(ltd.lab_tests_list,\
-  \ '')            AS \"Liste des examens de laboratoire\",\n    COALESCE(ltd.lab_test_count,\
-  \ 0)             AS \"Nombre d'examens de laboratoire\",\n    COALESCE(lcd.lab_test_cost,\
-  \ 0)              AS \"Co\xFBt des examens de laboratoire\",\n    COALESCE(pd.procedure_list,\
-  \ '')             AS \"Liste des proc\xE9dures\",\n    COALESCE(pd.procedure_count,\
-  \ 0)             AS \"Nombre de proc\xE9dures\",\n    COALESCE(pcd.procedure_cost,\
-  \ 0)             AS \"Co\xFBt des proc\xE9dures\",\n    COALESCE(drd.drugs_list,\
-  \ '')                AS \"Liste des m\xE9dicaments\",\n    COALESCE(drd.drug_count,\
-  \ 0)                 AS \"Nombre de m\xE9dicaments\",\n    COALESCE(prd.prescribers,\
-  \ '-')              AS \"M\xE9decin(s) prescripteur(s)\",\n    COALESCE(dcd.drug_cost,\
-  \ 0)                  AS \"Co\xFBt des m\xE9dicaments\",\n    COALESCE(id.invoice_sum,\
-  \ 0)                 AS \"Montant de la facture\",\n    COALESCE(NULLIF(TRIM(SUBSTRING(vb.visit_attributes\
-  \ FROM '(?:^|/ )Payer: ((?:[^/]|/(?! ))*)')), ''), ins.insurance, '-')\n       \
-  \                                         AS \"Assurance\",\n    COALESCE(NULLIF(TRIM(SUBSTRING(vb.visit_attributes\
-  \ FROM '(?:^|/ )Supplementary insurance: ((?:[^/]|/(?! ))*)')), ''), '-')\n    \
-  \                                            AS \"Assurance compl\xE9mentaire\"\n\
-  FROM visit_base vb\nLEFT JOIN pregnancy_status       ps  ON ps.visit_id  = vb.visit_id\n\
-  LEFT JOIN chief_complaint_data   ccd ON ccd.visit_id = vb.visit_id\nLEFT JOIN birth_certificate_data\
-  \ bcd ON bcd.visit_id = vb.visit_id\nLEFT JOIN encounter_data         ed  ON ed.visit_id\
-  \  = vb.visit_id\nLEFT JOIN diagnosis_data         dd  ON dd.visit_id  = vb.visit_id\n\
-  LEFT JOIN lab_test_data          ltd ON ltd.visit_id = vb.visit_id\nLEFT JOIN procedure_data\
-  \         pd  ON pd.visit_id  = vb.visit_id\nLEFT JOIN drug_data              drd\
-  \ ON drd.visit_id = vb.visit_id\nLEFT JOIN lab_test_cost_data     lcd ON lcd.visit_id\
-  \ = vb.visit_id\nLEFT JOIN procedure_cost_data    pcd ON pcd.visit_id = vb.visit_id\n\
-  LEFT JOIN drug_cost_data         dcd ON dcd.visit_id = vb.visit_id\nLEFT JOIN invoice_data\
-  \           id  ON id.visit_id  = vb.visit_id\nLEFT JOIN insurance_data        \
-  \ ins ON ins.visit_id = vb.visit_id\nLEFT JOIN service_point          sp  ON sp.visit_id\
-  \  = vb.visit_id\nLEFT JOIN treating_doctor        td  ON td.visit_id  = vb.visit_id\n\
-  LEFT JOIN prescriber_data        prd ON prd.visit_id = vb.visit_id\nORDER BY vb.visit_date\
-  \ DESC, vb.visit_id;\n"
+  \      END,\n      '([A-Za-z])([0-9])',\n      '\\1-\\2'\n    )                \
+  \                           AS \"ID du patient\",\n    COALESCE(vb.given_name, '-')\
+  \                AS \"Pr\xE9nom\",\n    COALESCE(vb.family_name, '-')          \
+  \     AS \"Nom\",\n    COALESCE(TRIM(SPLIT_PART(SUBSTRING(vb.patient_id FROM 'Legacy\
+  \ ID: ([^,]+)'), ',', 1)), '-')\n                                              \
+  \  AS \"Legacy ID\",\n    CASE\n        WHEN vb.patient_id LIKE '%Burundi CNI:%'\
+  \ THEN\n            TRIM(SPLIT_PART(\n                SUBSTRING(vb.patient_id FROM\
+  \ POSITION('Burundi CNI: ' IN vb.patient_id) + LENGTH('Burundi CNI: ')),\n     \
+  \           ',', 1))\n        ELSE '-'\n    END                                \
+  \         AS \"CNI Burundi\",\n    COALESCE(bcd.birth_certificate, '-')        AS\
+  \ \"Acte de naissance\",\n    vb.dob                                      AS \"\
+  Date de naissance\",\n    vb.age                                      AS \"\xC2\
+  ge\",\n    vb.gender                                   AS \"Sexe\",\n    COALESCE(vb.province,\
+  \ '-')                  AS \"Province\",\n    COALESCE(vb.commune, '-')        \
+  \           AS \"Commune\",\n    COALESCE(vb.zone, '-')                      AS\
+  \ \"Zone\",\n    COALESCE(vb.colline, '-')                   AS \"Colline\",\n \
+  \   COALESCE(ps.pregnancy, '-')                 AS \"Grossesse\",\n    COALESCE(NULLIF(TRIM(vb.attr_case_type),\
+  \ ''), '-')\n                                                AS \"Type de cas\"\
+  ,\n    COALESCE(NULLIF(TRIM(vb.attr_consultation_type), ''), '-')\n            \
+  \                                    AS \"Type de consultation\",\n    COALESCE(NULLIF(TRIM(vb.attr_disease_category),\
+  \ ''), '-')\n                                                AS \"Cat\xE9gorie de\
+  \ maladie\",\n    COALESCE(ccd.chief_complaints, '-')         AS \"Motifs de consultation\"\
+  ,\n    COALESCE(ed.encounter_list, '')             AS \"Liste des rencontres\",\n\
+  \    COALESCE(ed.encounter_count, 0)             AS \"Nombre de rencontres\",\n\
+  \    COALESCE(dd.diagnosis_list, '')             AS \"Liste des diagnostics\",\n\
+  \    COALESCE(dd.diagnosis_count, 0)             AS \"Nombre de diagnostics\",\n\
+  \    COALESCE(dd.confirmed_diagnosis_list, '')   AS \"Liste des diagnostics confirm\xE9\
+  s\",\n    COALESCE(dd.confirmed_diagnosis_count, 0)   AS \"Nombre de diagnostics\
+  \ confirm\xE9s\",\n    COALESCE(od.lab_tests_list, '')             AS \"Liste des\
+  \ examens de laboratoire\",\n    COALESCE(od.lab_test_count, 0)              AS\
+  \ \"Nombre d'examens de laboratoire\",\n    COALESCE(cd.lab_test_cost, 0)      \
+  \         AS \"Co\xFBt des examens de laboratoire\",\n    COALESCE(od.procedure_list,\
+  \ '')             AS \"Liste des proc\xE9dures\",\n    COALESCE(od.procedure_count,\
+  \ 0)             AS \"Nombre de proc\xE9dures\",\n    COALESCE(cd.procedure_cost,\
+  \ 0)              AS \"Co\xFBt des proc\xE9dures\",\n    COALESCE(od.drugs_list,\
+  \ '')                 AS \"Liste des m\xE9dicaments\",\n    COALESCE(od.drug_count,\
+  \ 0)                  AS \"Nombre de m\xE9dicaments\",\n    COALESCE(prd.prescribers,\
+  \ '-')              AS \"M\xE9decin(s) prescripteur(s)\",\n    COALESCE(cd.drug_cost,\
+  \ 0)                   AS \"Co\xFBt des m\xE9dicaments\",\n    COALESCE(cd.invoice_sum,\
+  \ 0)                 AS \"Montant de la facture\",\n    COALESCE(NULLIF(TRIM(vb.attr_payer),\
+  \ ''),\n             COALESCE(ins.insurance, '-'), '-')\n                      \
+  \                          AS \"Assurance\",\n    COALESCE(NULLIF(TRIM(vb.attr_supplementary),\
+  \ ''), '-')\n                                                AS \"Assurance compl\xE9\
+  mentaire\"\nFROM visit_base vb\nLEFT JOIN pregnancy_status       ps  ON ps.visit_uuid\
+  \    = vb.visit_uuid\nLEFT JOIN chief_complaint_data   ccd ON ccd.visit_uuid   =\
+  \ vb.visit_uuid\nLEFT JOIN birth_certificate_data bcd ON bcd.patient_uuid = vb.patient_uuid\n\
+  LEFT JOIN encounter_data         ed  ON ed.visit_id      = vb.visit_id\nLEFT JOIN\
+  \ diagnosis_data         dd  ON dd.visit_id      = vb.visit_id\nLEFT JOIN order_data\
+  \             od  ON od.visit_id      = vb.visit_id\nLEFT JOIN cost_data       \
+  \       cd  ON cd.visit_id      = vb.visit_id\nLEFT JOIN insurance_data        \
+  \ ins ON ins.visit_id     = vb.visit_id\nLEFT JOIN service_point          sp  ON\
+  \ sp.visit_id      = vb.visit_id\nLEFT JOIN treating_doctor        td  ON td.visit_id\
+  \      = vb.visit_id\nLEFT JOIN prescriber_data        prd ON prd.visit_id     =\
+  \ vb.visit_id\nORDER BY vb.visit_date DESC, vb.visit_id;\n"
 params: null
 template_params: null
 filter_select_enabled: true
