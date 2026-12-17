@@ -386,10 +386,11 @@ position:
         \ \xAB Consultation pr\xE9natale \xBB; ligne = num\xE9ro du contact CPN. R\xE9\
         sidence comme la Fiche 15: m\xEAme commune = AR + HAR (la r\xE9partition AR\
         \ / HAR n'est pas enregistr\xE9e), HC, HD, HP, HB. CPN1 par \xE2ge: une femme\
-        \ par mois, \xE2ge au contact. Lignes \xAB Femmes \xBB: femmes distinctes du\
-        \ mois. Trimestre: r\xE9ponse du formulaire, sinon semaines d'am\xE9norrh\xE9\
-        e, sinon p\xE9riode de la grossesse. Non enregistr\xE9: statut matrimonial (colonnes\
-        \ \xAB Mari\xE9e \xBB et \xAB Non mari\xE9e \xBB vides). Filtre : mois."
+        \ par mois, \xE2ge au contact. Lignes \xAB Femmes \xBB: femmes distinctes\
+        \ du mois. Trimestre: r\xE9ponse du formulaire, sinon semaines d'am\xE9norrh\xE9\
+        e, sinon p\xE9riode de la grossesse. Non enregistr\xE9: statut matrimonial\
+        \ (colonnes \xAB Mari\xE9e \xBB et \xAB Non mari\xE9e \xBB vides). Filtre\
+        \ : mois."
       height: 22
       width: 12
   ROW-m6-cpn-contacts:
@@ -415,7 +416,7 @@ position:
     - TAB-m6-cpn
     - ROW-m6-cpn-contacts
     meta:
-      chartId: 84
+      chartId: 82
       width: 12
       height: 50
       sliceName: "Fiche 14 \u2013 CPN : nombre de contacts (MoH)"
@@ -443,7 +444,7 @@ position:
     - TAB-m6-cpn
     - ROW-m6-cpn-age
     meta:
-      chartId: 85
+      chartId: 84
       width: 12
       height: 40
       sliceName: "Fiche 14 \u2013 CPN : CPN1 par \xE2ge et habitudes (MoH)"
@@ -471,7 +472,7 @@ position:
     - TAB-m6-cpn
     - ROW-m6-cpn-lignes
     meta:
-      chartId: 86
+      chartId: 85
       width: 12
       height: 100
       sliceName: "Fiche 14 \u2013 CPN : \xE2ge de la grossesse, t\xE9tanos et femmes\
@@ -572,7 +573,13 @@ position:
     - TAB-m6-consultations
     - ROW-m6-c0
     meta:
-      code: "**Nouveau cas ou ancien cas : la r\u00e9ponse du personnel.**\n\nNouveau cas ou ancien cas = la case oui/non coch\u00e9e par le personnel \u00e0 la consultation (attribut de visite \u00ab Case Type \u00bb, sinon la r\u00e9ponse du formulaire de consultation), comme dans le registre des consultations et la Fiche 15. \u00ab Non renseign\u00e9 \u00bb = pas de r\u00e9ponse. Filtres : mois et service. L'origine par centre de sant\u00e9 ou par district n'est pas enregistr\u00e9e."
+      code: "**Nouveau cas ou ancien cas : la r\xE9ponse du personnel.**\n\nNouveau\
+        \ cas ou ancien cas = la case oui/non coch\xE9e par le personnel \xE0 la consultation\
+        \ (attribut de visite \xAB Case Type \xBB, sinon la r\xE9ponse du formulaire\
+        \ de consultation), comme dans le registre des consultations et la Fiche 15.\
+        \ \xAB Non renseign\xE9 \xBB = pas de r\xE9ponse. Filtres : mois et service.\
+        \ L'origine par centre de sant\xE9 ou par district n'est pas enregistr\xE9\
+        e."
       height: 22
       width: 12
   ROW-m6-c1:
@@ -601,7 +608,8 @@ position:
       chartId: 46
       width: 12
       height: 40
-      sliceName: "Consultations \u2013 nouveaux et anciens cas par service (d\u00e9clar\u00e9)"
+      sliceName: "Consultations \u2013 nouveaux et anciens cas par service (d\xE9\
+        clar\xE9)"
       uuid: 0c3f8540-7473-4cb7-8b0c-ae839772a0ec
   ROW-m6-c2:
     type: ROW
@@ -1443,15 +1451,15 @@ position:
     meta:
       code: "**Fiche 10 : bloc op\xE9ratoire (types d'anesth\xE9sie et actes).** Une\
         \ op\xE9ration = un protocole op\xE9ratoire (sinon, dans une visite sans protocole,\
-        \ le compte rendu d'anesth\xE9sie). Type = celui coch\xE9 sur le protocole ou\
-        \ le compte rendu, pas le type pr\xE9vu de la fiche pr\xE9-op\xE9ratoire; plusieurs\
-        \ types: g\xE9n\xE9rale, puis r\xE9gionale, puis locale; s\xE9dation seule =\
-        \ ANE499. Avec anesth. = anesth\xE9sie donn\xE9e par un anesth\xE9siste. Programm\xE9\
-        \ / Urgence = indication de la fiche pr\xE9-op\xE9ratoire, sinon c\xE9sarienne\
-        \ programm\xE9e ou non. Actes = commandes de type Proc\xE9dure des visites avec\
-        \ une op\xE9ration (hors consultations, imagerie et ANE4xx), aussi compt\xE9\
-        s dans la Fiche 5. Non enregistr\xE9: d\xE9c\xE8s durant l'acte (colonne vide).\
-        \ Filtre : mois."
+        \ le compte rendu d'anesth\xE9sie). Type = celui coch\xE9 sur le protocole\
+        \ ou le compte rendu, pas le type pr\xE9vu de la fiche pr\xE9-op\xE9ratoire;\
+        \ plusieurs types: g\xE9n\xE9rale, puis r\xE9gionale, puis locale; s\xE9dation\
+        \ seule = ANE499. Avec anesth. = anesth\xE9sie donn\xE9e par un anesth\xE9\
+        siste. Programm\xE9 / Urgence = indication de la fiche pr\xE9-op\xE9ratoire,\
+        \ sinon c\xE9sarienne programm\xE9e ou non. Actes = commandes de type Proc\xE9\
+        dure des visites avec une op\xE9ration (hors consultations, imagerie et ANE4xx),\
+        \ aussi compt\xE9s dans la Fiche 5. Non enregistr\xE9: d\xE9c\xE8s durant\
+        \ l'acte (colonne vide). Filtre : mois."
       height: 22
       width: 12
   ROW-m6-bloc-ane:
@@ -1477,7 +1485,7 @@ position:
     - TAB-m6-bloc
     - ROW-m6-bloc-ane
     meta:
-      chartId: 82
+      chartId: 86
       width: 12
       height: 50
       sliceName: "Fiche 10 \u2013 Bloc op\xE9ratoire : types d'anesth\xE9sie (MoH)"
@@ -1676,7 +1684,6 @@ metadata:
   label_colors: {}
   timed_refresh_immune_slices: []
   cross_filters_enabled: true
-  default_filters: '{}'
   native_filter_configuration:
   - id: NATIVE_FILTER-K97fsOJvd
     controlValues:
@@ -1754,9 +1761,9 @@ metadata:
       rootPath:
       - ROOT_ID
       excluded:
+      - 82
       - 84
       - 85
-      - 86
       - 28
       - 29
       - 30
@@ -1768,7 +1775,7 @@ metadata:
       - 63
       - 64
       - 77
-      - 82
+      - 86
       - 83
     type: NATIVE_FILTER
     description: ''

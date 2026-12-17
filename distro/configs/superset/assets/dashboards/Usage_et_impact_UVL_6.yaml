@@ -17,6 +17,7 @@ position:
     type: GRID
     id: GRID_ID
     children:
+    - ROW-targets-87
     - ROW-u1
     - ROW-u2
     - ROW-u3
@@ -99,6 +100,30 @@ position:
       height: 80
       sliceName: Usage hebdomadaire par service et formulaire
       uuid: 456d36f1-f193-4744-8544-cb309c75f8d9
+  ROW-targets-87:
+    type: ROW
+    id: ROW-targets-87
+    children:
+    - CHART-targets-87
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-targets-87:
+    type: CHART
+    id: CHART-targets-87
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-targets-87
+    meta:
+      width: 12
+      height: 64
+      chartId: 87
+      sliceName: "Objectifs \u2013 situation des 12 cibles"
+      uuid: ed808d81-f1fe-4a1a-959e-7ddaf9a45722
 metadata:
   color_scheme: ''
   refresh_frequency: 0
