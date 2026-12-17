@@ -36,6 +36,8 @@ otherwise reach Flink as base64.
     TASK_MANAGER_SLOTS=30      # one job per query file: more than 26 jobs
     MANAGED_MEMORY_SIZE=4g     # RocksDB: the 1g default shared by 40 slots caused a memtable flush storm (2-2.6x slower catch-up)
 `recreate-flink.sh` (VM only) recreates the jobmanager alone. Flink does not resume from a checkpoint: a restart re-reads from the committed Kafka offsets.
+Because of that, and because Kafka keeps 7 days (section 8), never use `recreate-flink.sh` alone more than a few days after the last
+full rebuild: the dimension rows (concept, location, ...) would be missing from the join state. Run `restart-analytics.sh` instead.
 
 ## 5. Analytics database role
 `ALTER ROLE analytics SET synchronous_commit = off;` (undo `RESET`): no measured speed-up, harmless because Kafka re-sends.
@@ -52,3 +54,37 @@ Limit: at most 3 restarts per task (or connector) per hour, tracked in `.connect
 Cron (ubuntu): `*/5 * * * * /home/ubuntu/ANALYTICS/uvl-analytics/connect-task-watchdog.sh >/dev/null 2>&1`
 Log: `/home/ubuntu/ANALYTICS/logs/connect-task-watchdog.log` (the script trims it to the last 2000 lines; one heartbeat line per hour when all is RUNNING).
 Disable: comment the cron line. Test without touching a real task: `WATCHDOG_DRY_RUN=1 WATCHDOG_STATUS_FILE=<json {name: status}> WATCHDOG_STATE_FILE=<tmp> WATCHDOG_LOG=<tmp> WATCHDOG_LOCK=<tmp> ./connect-task-watchdog.sh`.
+
+## 8. Full rebuild once a week, Superset import every night (UVL-EMR#1030)
+`restart-analytics.sh` (VM only) stops the stack, deletes the Kafka, Zookeeper and Flink volumes and starts it again: every Debezium
+connector re-snapshots its source and every Flink job re-reads everything. The observations job needs about 16 h for that on the
+analytics VM (3.8 observations/s measured on 17 Dec 2026, 13 streaming joins on RocksDB). Run every night, it never finished before
+the next run, and the newest observations, which come last in the snapshot, reached the reports only the next afternoon or not at all.
+Every other job finishes its snapshot within minutes and then follows production live; observations does too once its snapshot is done.
+
+Schedule (crontab of `ubuntu`, times in UTC; 23:00 UTC = 01:00 Bujumbura):
+
+    0 23 * * 6   /home/ubuntu/ANALYTICS/uvl-analytics/restart-analytics.sh >> /home/ubuntu/ANALYTICS/restart-analytics.log 2>&1
+    0 23 * * 0-5 /home/ubuntu/ANALYTICS/uvl-analytics/superset-nightly-import.sh >> /home/ubuntu/ANALYTICS/superset-nightly-import.log 2>&1
+
+- Saturday 23:00 UTC: full rebuild (it also runs the Superset import). Observations are behind on Sunday until the snapshot ends
+  (about 15:00-16:00 UTC); every other table is current within minutes.
+- Other nights: `scripts/superset-nightly-import.sh` re-runs only the one-shot `superset-init` container, so the repository
+  dashboards are still re-imported every night. It touches nothing else. It logs only the step results and errors, not the
+  container's full output.
+- Why weekly and not never: the topics keep `retention.ms=604800000` (7 days, set by `kafka-setup`). A rebuild from Kafka alone is only
+  possible while the snapshot messages are still there, so the full rebuild must come at least once every 7 days.
+- After a VM reboot or any jobmanager restart: run `restart-analytics.sh` by hand (as before).
+- After a change to a query file in `dsl/flattening/queries/`: the change takes effect at the next full rebuild; run
+  `restart-analytics.sh` by hand to apply it sooner.
+
+The observations query (`dsl/flattening/queries/observations.sql`, overriding the Ozone base file) has no `LEFT JOIN person creator`:
+that join matched `obs.creator` (a `users.user_id`) to `person.person_id`, so `creator_uuid` was wrong for 74% of rows, and each change
+to a person row whose `person_id` equals the user id of a heavy creator made Flink retract and re-insert every observation of that
+creator (54,029 rows on 17 Dec 2026, several hours, the sink dropped from 215,182 to 172,303 rows meanwhile). `creator_uuid` is now
+NULL in `observations`; no repository dataset reads it, and on 17 Dec 2026 no dataset, chart, saved query or dashboard on the reports
+server did either (the usage reports use the creator of visits, encounters and orders).
+
+Undo: restore the crontab backup (`crontab /home/ubuntu/ANALYTICS/crontab.bak-1030-<ts>`) to go back to the nightly rebuild, and
+the Ozone `observations.sql` (from the backup taken outside `dsl/flattening/queries/`: the job app makes one job per `.sql` file
+there); both take effect at the next `restart-analytics.sh`.
