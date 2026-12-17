@@ -33,9 +33,9 @@ params:
     datasourceWarning: false
     filterOptionName: filter_zgnph68yed
   order_by_cols: []
-  server_pagination: true
-  row_limit: 10000
-  server_page_length: 50
+  server_pagination: false
+  row_limit: 50000
+  server_page_length: 0
   order_desc: true
   table_timestamp_format: smart_date
   show_cell_bars: false
@@ -43,6 +43,7 @@ params:
   allow_rearrange_columns: true
   extra_form_data: {}
   annotation_layers: []
+  page_length: 50
 query_context: null
 cache_timeout: null
 uuid: 76caf534-7dbf-4b30-b10c-846a5901c2f9
