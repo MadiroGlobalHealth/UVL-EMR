@@ -1,5 +1,7 @@
-slice_name: "Usage mensuel \u2013 valeurs et cibles"
-description: null
+slice_name: "Usage mensuel \u2013 valeurs du mois pr\xE9c\xE9dent"
+description: "Valeurs du mois pr\xE9c\xE9dent par indicateur et module. Les cibles\
+  \ convenues sont suivies dans \xAB Objectifs \u2013 situation des 12 cibles \xBB\
+  \ (ci-dessus) et le tableau de bord \xAB Objectifs mensuels \xBB."
 certified_by: null
 certification_details: null
 viz_type: table
@@ -14,8 +16,6 @@ params:
   - INDICATEUR
   - MODULE
   - VALEUR
-  - CIBLE
-  - '% DE LA CIBLE'
   percent_metrics: []
   temporal_columns_lookup:
     MOIS: true

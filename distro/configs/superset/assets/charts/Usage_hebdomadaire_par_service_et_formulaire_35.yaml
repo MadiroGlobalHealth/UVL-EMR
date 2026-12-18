@@ -36,8 +36,8 @@ params:
     aggregate: SUM
     sqlExpression: null
     datasourceWarning: false
-    hasCustomLabel: false
-    label: SUM(ENREGISTREMENTS)
+    hasCustomLabel: true
+    label: Enregistrements
     optionName: metric_0h2fmn89vr2_eohtbr1pm45
   metricsLayout: COLUMNS
   adhoc_filters:

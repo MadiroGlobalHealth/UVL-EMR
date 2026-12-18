@@ -276,6 +276,7 @@ position:
     - ROW-m6b-f15n
     - ROW-m6b-f15a
     - ROW-m6b-f15b
+    - ROW-sp-f1n
     - ROW-_Xgz7KBTu3
     - ROW-m6-r3
     - ROW-m6-r4
@@ -1518,6 +1519,42 @@ position:
       height: 80
       sliceName: "Fiche 10 \u2013 Bloc op\xE9ratoire : actes (MoH)"
       uuid: 2e3fc7fc-f894-4075-a299-aebd1ac7948c
+  ROW-sp-f1n:
+    type: ROW
+    id: ROW-sp-f1n
+    children:
+    - MARKDOWN-sp-f1n
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-rapports
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  MARKDOWN-sp-f1n:
+    type: MARKDOWN
+    id: MARKDOWN-sp-f1n
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - TABS-m6
+    - TAB-m6-rapports
+    - ROW-sp-f1n
+    meta:
+      code: "**Fiche 1 : activit\xE9 globale par service (hospitalisation).** S\xE9\
+        jours = admissions enregistr\xE9es dans le module d'hospitalisation (depuis\
+        \ le 1er d\xE9cembre 2026 : aucune avant, le tableau est donc vide pour les\
+        \ mois pr\xE9c\xE9dents). Sortie = r\xE9sum\xE9 de sortie, sinon fin de la\
+        \ visite. \xAB Journ\xE9es d'hospitalisation \xBB = journ\xE9es d'occupation\
+        \ des lits dans le mois, **s\xE9jours encore en cours inclus** (compt\xE9\
+        s jusqu'\xE0 aujourd'hui) : ce chiffre augmente chaque jour tant que des s\xE9\
+        jours restent ouverts. Il diff\xE8re des \xAB Journ\xE9es d'hospitalisation\
+        \ \xBB de la synth\xE8se PBF et du registre PBF, qui comptent seulement les\
+        \ s\xE9jours **termin\xE9s** dans le mois (dur\xE9e totale, \xE0 la date de\
+        \ sortie). Filtre : mois."
+      height: 22
+      width: 12
 metadata:
   chart_configuration:
     '28':
