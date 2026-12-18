@@ -11,44 +11,51 @@ params:
   - expressionType: SQL
     label: Service
     sqlExpression: "'<span style=\"font-weight:600\">' || CASE \"ORDRE\"\n WHEN 1\
-      \ THEN 'Registration' WHEN 2 THEN 'Reception and triage' WHEN 3 THEN 'Outpatient\
-      \ consultation'\n WHEN 4 THEN 'Laboratory' WHEN 5 THEN 'Pharmacy' WHEN 6 THEN\
-      \ 'Inpatient care' WHEN 7 THEN 'Radiology'\n WHEN 8 THEN 'Maternity' WHEN 9\
-      \ THEN 'Maternity' WHEN 10 THEN 'Operating theatre' WHEN 11 THEN 'Data quality'\n\
-      \ WHEN 12 THEN 'System use' WHEN 13 THEN 'Timeliness' ELSE \"SERVICE\" END ||\
-      \ '</span>'"
+      \ THEN 'Enregistrement' WHEN 2 THEN 'Accueil et triage' WHEN 3 THEN 'Consultation\
+      \ externe'\n WHEN 4 THEN 'Laboratoire' WHEN 5 THEN 'Pharmacie' WHEN 6 THEN 'Hospitalisation'\
+      \ WHEN 7 THEN 'Radiologie'\n WHEN 8 THEN 'Maternit\xE9' WHEN 9 THEN 'Maternit\xE9\
+      ' WHEN 10 THEN 'Bloc op\xE9ratoire' WHEN 11 THEN 'Qualit\xE9 des donn\xE9es'\n\
+      \ WHEN 12 THEN 'Utilisation du syst\xE8me' WHEN 13 THEN 'Saisie le jour m\xEA\
+      me' ELSE \"SERVICE\" END || '</span>'"
   time_grain_sqla: P1D
   temporal_columns_lookup:
     DEBUT: true
   metrics:
   - expressionType: SQL
     hasCustomLabel: true
-    label: Measured as
+    label: Mesure
     optionName: metric_measured
     sqlExpression: "'<span style=\"color:#5b6762\">' || CASE MIN(\"ORDRE\")\n WHEN\
-      \ 1 THEN 'patients registered (count only)'\n WHEN 2 THEN 'visits with vitals\
-      \ \xB7 ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
-      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 3 THEN 'visits with a consultation\
-      \ \xB7 ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
-      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 4 THEN 'tests with a result \xB7 '\
-      \ || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
-      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 5 THEN 'dispensed in the system \xB7\
-      \ ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
-      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 6 THEN 'admissions accepted \xB7 '\
-      \ || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
-      DENOMINATEUR\"), 'FM999,999,990') || ' requests'\n WHEN 7 THEN 'not measured\
-      \ yet'\n WHEN 8 THEN TO_CHAR(SUM(CASE WHEN \"ORDRE\" = 8 THEN \"NUMERATEUR\"\
-      \ END), 'FM999,999,990') || ' deliveries, ' || TO_CHAR(SUM(CASE WHEN \"ORDRE\"\
-      \ = 9 THEN \"NUMERATEUR\" END), 'FM999,999,990') || ' antenatal visits (count)'\n\
-      \ WHEN 10 THEN 'operation protocols filled (count)'\n WHEN 11 THEN 'required\
-      \ fields are enforced by the forms'\n WHEN 12 THEN 'accounts that recorded data\
-      \ \xB7 ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
-      DENOMINATEUR\"), 'FM999,999,990')\n WHEN 13 THEN 'entered on the same day \xB7\
-      \ ' || TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990') || ' of ' || TO_CHAR(SUM(\"\
-      DENOMINATEUR\"), 'FM999,999,990')\n ELSE MAX(\"MESURE\") END || '</span>'"
+      \ 1 THEN 'patients enregistr\xE9s (nombre seulement)'\n WHEN 2 THEN 'visites\
+      \ avec signes vitaux \xB7 ' || REPLACE(TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990'),\
+      \ ',', CHR(160)) || ' sur ' || REPLACE(TO_CHAR(SUM(\"DENOMINATEUR\"), 'FM999,999,990'),\
+      \ ',', CHR(160))\n WHEN 3 THEN 'visites avec une consultation \xB7 ' || REPLACE(TO_CHAR(SUM(\"\
+      NUMERATEUR\"), 'FM999,999,990'), ',', CHR(160)) || ' sur ' || REPLACE(TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990'), ',', CHR(160))\n WHEN 4 THEN 'examens avec\
+      \ un r\xE9sultat \xB7 ' || REPLACE(TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990'),\
+      \ ',', CHR(160)) || ' sur ' || REPLACE(TO_CHAR(SUM(\"DENOMINATEUR\"), 'FM999,999,990'),\
+      \ ',', CHR(160))\n WHEN 5 THEN 'm\xE9dicaments dispens\xE9s dans le syst\xE8\
+      me \xB7 ' || REPLACE(TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990'), ',', CHR(160))\
+      \ || ' sur ' || REPLACE(TO_CHAR(SUM(\"DENOMINATEUR\"), 'FM999,999,990'), ',',\
+      \ CHR(160))\n WHEN 6 THEN 'admissions accept\xE9es \xB7 ' || REPLACE(TO_CHAR(SUM(\"\
+      NUMERATEUR\"), 'FM999,999,990'), ',', CHR(160)) || ' sur ' || REPLACE(TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990'), ',', CHR(160)) || ' demandes'\n WHEN 7 THEN\
+      \ 'pas encore mesur\xE9 : aucun r\xE9sultat d''imagerie dans le syst\xE8me'\n\
+      \ WHEN 8 THEN REPLACE(TO_CHAR(SUM(CASE WHEN \"ORDRE\" = 8 THEN \"NUMERATEUR\"\
+      \ END), 'FM999,999,990'), ',', CHR(160)) || ' accouchements, ' || REPLACE(TO_CHAR(SUM(CASE\
+      \ WHEN \"ORDRE\" = 9 THEN \"NUMERATEUR\" END), 'FM999,999,990'), ',', CHR(160))\
+      \ || ' consultations pr\xE9natales (nombre)'\n WHEN 10 THEN 'comptes rendus\
+      \ op\xE9ratoires remplis (nombre)'\n WHEN 11 THEN 'non mesur\xE9 : les champs\
+      \ obligatoires sont impos\xE9s par les formulaires'\n WHEN 12 THEN 'comptes\
+      \ ayant enregistr\xE9 des donn\xE9es \xB7 ' || REPLACE(TO_CHAR(SUM(\"NUMERATEUR\"\
+      ), 'FM999,999,990'), ',', CHR(160)) || ' sur ' || REPLACE(TO_CHAR(SUM(\"DENOMINATEUR\"\
+      ), 'FM999,999,990'), ',', CHR(160))\n WHEN 13 THEN 'saisies le jour m\xEAme\
+      \ \xB7 ' || REPLACE(TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990'), ',', CHR(160))\
+      \ || ' sur ' || REPLACE(TO_CHAR(SUM(\"DENOMINATEUR\"), 'FM999,999,990'), ',',\
+      \ CHR(160))\n ELSE MAX(\"MESURE\") END || '</span>'"
   - expressionType: SQL
     hasCustomLabel: true
-    label: Progress, with the target marked
+    label: Progression (trait = cible)
     optionName: metric_progress
     sqlExpression: "'<div style=\"position:relative;height:16px;min-width:180px\"\
       >'\n || '<div style=\"position:absolute;left:0;right:0;top:4px;height:8px;border-radius:4px;background:#e3e8e5\"\
@@ -59,7 +66,7 @@ params:
       \ || MAX(\"CIBLE\")::text || '% - 2px)\"></div></div>'"
   - expressionType: SQL
     hasCustomLabel: true
-    label: Today
+    label: Ce mois-ci
     optionName: metric_today
     sqlExpression: "'<span style=\"font-weight:600;font-size:14px\">' || CASE\n WHEN\
       \ SUM(\"NUMERATEUR\") IS NULL THEN '\u2013'\n WHEN SUM(\"DENOMINATEUR\") IS\
@@ -68,7 +75,7 @@ params:
       DENOMINATEUR\"), 0))::text || CHR(160) || '%' END || '</span>'"
   - expressionType: SQL
     hasCustomLabel: true
-    label: Target
+    label: Cible
     optionName: metric_target
     sqlExpression: '''<span style="color:#2e8b57;font-weight:600">'' || MAX("CIBLE")::text
       || CHR(160) || ''%</span>'''

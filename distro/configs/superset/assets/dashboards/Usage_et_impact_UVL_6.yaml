@@ -74,7 +74,7 @@ position:
       chartId: 39
       width: 12
       height: 60
-      sliceName: "Usage mensuel \u2013 valeurs et cibles"
+      sliceName: "Usage mensuel \u2013 valeurs du mois pr\xE9c\xE9dent"
       uuid: c3a930b0-ed74-40b3-aa06-584e45d143f5
   ROW-u3:
     type: ROW
