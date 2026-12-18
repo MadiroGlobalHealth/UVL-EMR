@@ -45,14 +45,16 @@ params:
       \ END), 'FM999,999,990'), ',', CHR(160)) || ' accouchements, ' || REPLACE(TO_CHAR(SUM(CASE\
       \ WHEN \"ORDRE\" = 9 THEN \"NUMERATEUR\" END), 'FM999,999,990'), ',', CHR(160))\
       \ || ' consultations pr\xE9natales (nombre)'\n WHEN 10 THEN 'comptes rendus\
-      \ op\xE9ratoires remplis (nombre)'\n WHEN 11 THEN 'non mesur\xE9 : les champs\
-      \ obligatoires sont impos\xE9s par les formulaires'\n WHEN 12 THEN 'comptes\
-      \ ayant enregistr\xE9 des donn\xE9es \xB7 ' || REPLACE(TO_CHAR(SUM(\"NUMERATEUR\"\
-      ), 'FM999,999,990'), ',', CHR(160)) || ' sur ' || REPLACE(TO_CHAR(SUM(\"DENOMINATEUR\"\
-      ), 'FM999,999,990'), ',', CHR(160))\n WHEN 13 THEN 'saisies le jour m\xEAme\
+      \ op\xE9ratoires remplis (nombre)'\n WHEN 11 THEN 'visites sans anomalie du\
+      \ contr\xF4le qualit\xE9 \xB7 ' || REPLACE(TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990'),\
+      \ ',', CHR(160)) || ' sur ' || REPLACE(TO_CHAR(SUM(\"DENOMINATEUR\"), 'FM999,999,990'),\
+      \ ',', CHR(160))\n WHEN 12 THEN 'comptes ayant enregistr\xE9 des donn\xE9es\
       \ \xB7 ' || REPLACE(TO_CHAR(SUM(\"NUMERATEUR\"), 'FM999,999,990'), ',', CHR(160))\
       \ || ' sur ' || REPLACE(TO_CHAR(SUM(\"DENOMINATEUR\"), 'FM999,999,990'), ',',\
-      \ CHR(160))\n ELSE MAX(\"MESURE\") END || '</span>'"
+      \ CHR(160))\n WHEN 13 THEN 'saisies le jour m\xEAme \xB7 ' || REPLACE(TO_CHAR(SUM(\"\
+      NUMERATEUR\"), 'FM999,999,990'), ',', CHR(160)) || ' sur ' || REPLACE(TO_CHAR(SUM(\"\
+      DENOMINATEUR\"), 'FM999,999,990'), ',', CHR(160))\n ELSE MAX(\"MESURE\") END\
+      \ || '</span>'"
   - expressionType: SQL
     hasCustomLabel: true
     label: Progression (trait = cible)
