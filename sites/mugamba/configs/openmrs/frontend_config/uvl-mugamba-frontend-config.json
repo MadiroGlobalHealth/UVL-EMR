@@ -253,6 +253,16 @@
           }
         }
       },
+      "user-panel-slot": {
+        "remove": ["password-changer"],
+        "add": ["link#keycloak-password"],
+        "configure": {
+          "link#keycloak-password": {
+            "title": "Modifier le mot de passe",
+            "target": "${KEYCLOAK_URL}/realms/ozone/account/?referrer=openmrs#/security/signingin"
+          }
+        }
+      },
       "user-panel-bottom-slot": {
         "remove": ["logout-button"],
         "add": ["link#oauth2-logout"],
