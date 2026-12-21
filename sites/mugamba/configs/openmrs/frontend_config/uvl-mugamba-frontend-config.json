@@ -259,7 +259,7 @@
         "configure": {
           "link#keycloak-password": {
             "title": "Modifier le mot de passe",
-            "target": "${KEYCLOAK_URL}/realms/ozone/account/?referrer=openmrs#/security/signingin"
+            "target": "${KEYCLOAK_URL}/realms/ozone/account/?from=${OPENMRS_PUBLIC_URL}&referrer=openmrs&referrer_uri=${OPENMRS_PUBLIC_URL}/openmrs/spa/home#/security/signingin"
           }
         }
       },
