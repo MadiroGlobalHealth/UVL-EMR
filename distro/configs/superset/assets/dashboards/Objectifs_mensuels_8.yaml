@@ -48,7 +48,7 @@ position:
     - ROW-obj-0
     meta:
       width: 12
-      height: 42
+      height: 56
       code: "### Objectifs mensuels d'utilisation de l'EMR\nChaque ligne compare la\
         \ valeur mesur\xE9e dans l'EMR \xE0 la cible. Choisissez le **Mois** (par\
         \ d\xE9faut le dernier) et, si besoin, une **Semaine** (semaine ISO, du lundi\
@@ -64,8 +64,16 @@ position:
         re donn\xE9e a \xE9t\xE9 saisie le jour des soins. **Comptes actifs**: prestataires\
         \ non retir\xE9s.\n- **Non mesur\xE9**: Radiologie (aucun r\xE9sultat d'imagerie\
         \ n'est enregistr\xE9 dans l'EMR; le nombre de demandes est donn\xE9 pour\
-        \ information) et Qualit\xE9 des donn\xE9es (les champs obligatoires sont\
-        \ impos\xE9s par les formulaires).\n- Agr\xE9gats seulement; patients de test\
+        \ information).\n- **Qualit\xE9 des donn\xE9es**: visites sans aucune anomalie\
+        \ / visites. Une anomalie est l'un des huit contr\xF4les du tableau de bord\
+        \ \xAB PBF et rapports Minist\xE8re (M6) \xBB, onglet \xAB Contr\xF4le qualit\xE9\
+        \ \xBB (consultation sans diagnostic confirm\xE9, diagnostic sans code CIM-10,\
+        \ c\xE9sarienne enregistr\xE9e d'un seul c\xF4t\xE9, consultation enregistr\xE9\
+        e \xE0 l'accueil, sortie sans r\xE9sum\xE9 de sortie, accouchement sans mode\
+        \ d'accouchement, visite sans payeur, patient sans date de naissance ou sexe),\
+        \ rattach\xE9e \xE0 sa visite; une visite \xE0 plusieurs anomalies compte\
+        \ une fois. La liste \xE0 corriger est dans \xAB Contr\xF4le qualit\xE9 \u2013\
+        \ d\xE9tail (\xE0 corriger) \xBB.\n- Agr\xE9gats seulement; patients de test\
         \ exclus."
   ROW-obj-1:
     type: ROW
