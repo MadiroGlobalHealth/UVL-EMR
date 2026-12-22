@@ -35,5 +35,7 @@ e0d5d37f-e39c-441f-802f-c73bb50886e9,View ANC Consultation,Able to view ANC Cons
 5415d847-6a1e-4e91-a8c7-9cee4c18b562,Edit ANC Consultation,Able to edit ANC Consultation observations,
 0d9e99f9-43d8-4ed3-8ec8-3e500a1f6c88,View 24-Hour Surveillance,Able to view 24-Hour Surveillance observations,
 9e39b36f-b8e5-4be0-b727-a22dffeafb63,Edit 24-Hour Surveillance,Able to edit 24-Hour Surveillance observations,
+ca506b40-309f-4757-af75-52435238c3a5,View Final Diagnosis,Able to view Final Diagnosis observations,
+422ee707-5f22-44f4-91aa-d08e8cb2e6a0,Edit Final Diagnosis,Able to edit Final Diagnosis observations,
 53b2f66a-8158-4e10-8bfa-11547cc59f26,View OrderTemplates,Able to view OrderTemplates,
 96d80220-c06d-4168-9fb9-ac929edd66d2,App: Can generate a Patient Identity Sticker,Allows user to access the patient identifier sticker report.,

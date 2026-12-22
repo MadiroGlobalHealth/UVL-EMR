@@ -728,6 +728,10 @@
         "forms": ["UVL Outpatient Consultation Form"]
       },
       {
+        "name": "Diagnostic final",
+        "forms": ["UVL Final Diagnosis Form"]
+      },
+      {
         "name": "Hospitalisation",
         "forms": [
           "Ward Admission",
@@ -777,6 +781,7 @@
       "fr": {
         "backToClinicalForms": "Retour aux formulaires cliniques",
         "Consultation externe": "Consultation externe",
+        "Diagnostic final": "Diagnostic final",
         "Hospitalisation": "Hospitalisation",
         "Maternité": "Maternité",
         "Bloc opératoire": "Bloc opératoire",
@@ -784,6 +789,7 @@
       },
       "en": {
         "Consultation externe": "Outpatient",
+        "Diagnostic final": "Final diagnosis",
         "Hospitalisation": "Inpatient",
         "Maternité": "Maternity",
         "Bloc opératoire": "Theatre",

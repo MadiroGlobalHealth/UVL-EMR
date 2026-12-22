@@ -60,14 +60,38 @@ sql: "WITH opd AS (\n    SELECT\n        e.encounter_id,\n        e.encounter_uu
   \            'c61917f2-08dd-475b-ba03-af03cbb7ae06',\n            'd9a94f49-412b-41fe-ac47-437dbc66ffda',\n\
   \            'ab6aac99-e061-4bd9-a51a-50981989ef35',\n            '1ec6ce6a-607a-4b6a-af5d-e14911fe98c5',\n\
   \            'b501a1ac-f2ea-4e79-ace4-658c1af45bd2',\n            '23ceec98-f1c5-42ce-8b11-60b5be1c2acf')\n\
-  \    GROUP BY o.encounter_uuid\n),\nenc_dx AS (\n    SELECT\n        ed.encounter_id,\n\
+  \    GROUP BY o.encounter_uuid\n),\n\
+  fin AS (\n\
+  \    -- #559: the \xAB Final Diagnosis \xBB encounter replaces the confirmed diagnosis of the consultation it follows\n\
+  \    -- (the latest one before it in the same visit); rang 1 = the latest final diagnosis of that consultation\n\
+  \    SELECT f.final_id, f.consultation_id,\n\
+  \           ROW_NUMBER() OVER (PARTITION BY f.consultation_id ORDER BY f.dt DESC, f.final_id DESC) AS rang\n\
+  \    FROM (\n\
+  \        SELECT fe.encounter_id AS final_id, fe.encounter_datetime AS dt,\n\
+  \               (SELECT o.encounter_id FROM encounters o\n\
+  \                WHERE o.visit_uuid = fe.visit_uuid\n\
+  \                  AND o.encounter_type_uuid = '0ff55309-1897-476b-a647-c7c180b102c8'\n\
+  \                  AND COALESCE(o.encounter_voided, false) = false\n\
+  \                ORDER BY (o.encounter_datetime <= fe.encounter_datetime) DESC, o.encounter_datetime DESC, o.encounter_id DESC\n\
+  \                LIMIT 1) AS consultation_id\n\
+  \        FROM encounters fe\n\
+  \        WHERE fe.encounter_type_uuid = 'c9c4c2a3-2999-4685-ab89-d1267ef735ea'\n\
+  \          AND COALESCE(fe.encounter_voided, false) = false\n\
+  \          AND EXISTS (SELECT 1 FROM encounter_diagnoses fd\n\
+  \                      WHERE fd.encounter_id = fe.encounter_id\n\
+  \                        AND COALESCE(fd.voided, false) = false\n\
+  \                        AND UPPER(fd.certainty) = 'CONFIRMED')\n\
+  \    ) f\n\
+  \    WHERE f.consultation_id IS NOT NULL\n\
+  ),\n\
+  enc_dx AS (\n    SELECT\n        opd.encounter_id,\n\
   \        STRING_AGG(DISTINCT COALESCE(c.name, ed.diagnosis_non_coded), '; ') AS\
   \ confirmed_dx,\n        STRING_AGG(DISTINCT TRIM(SUBSTRING(c.concept_mappings_source_codes\n\
   \                                           FROM 'ICD-10-WHO: ([^,]+)')), '; ')\
-  \ AS icd10\n    FROM encounter_diagnoses ed\n    JOIN opd ON opd.encounter_id =\
-  \ ed.encounter_id\n    LEFT JOIN concepts c\n           ON c.concept_id = ed.diagnosis_coded\n\
+  \ AS icd10\n    FROM opd\n    LEFT JOIN fin ON fin.consultation_id = opd.encounter_id AND fin.rang = 1\n\
+  \    JOIN encounter_diagnoses ed ON ed.encounter_id = COALESCE(fin.final_id, opd.encounter_id)\n    LEFT JOIN concepts c\n           ON c.concept_id = ed.diagnosis_coded\n\
   \          AND c.locale = 'en'\n    WHERE COALESCE(ed.voided, false) = false\n \
-  \     AND UPPER(ed.certainty) = 'CONFIRMED'\n    GROUP BY ed.encounter_id\n),\n\
+  \     AND UPPER(ed.certainty) = 'CONFIRMED'\n    GROUP BY opd.encounter_id\n),\n\
   chronic AS (\n    -- MALADIE_CHRONIQUE: 'Oui' when the patient's condition list (OpenMRS Conditions)\
   \ has a condition active on the consultation date, 'Non' otherwise\n    SELECT\n        opd.encounter_uuid,\n   \
   \     'Oui' AS chronic\n\
