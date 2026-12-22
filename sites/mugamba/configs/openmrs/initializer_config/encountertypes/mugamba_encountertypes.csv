@@ -16,6 +16,7 @@ cbe294b9-8a80-48b0-b65a-db19166a892b,,Delivery Registration,Enregistrement de l'
 8d1b05fa-4782-42d0-95b8-94bfd5ce2d8d,,Gynaecology Ultrasound,Échographie gynécologique,Gynaecology Ultrasound,"Encounter for capturing a gynaecology / obstetric ultrasound examination (forms Release 1 F15)",View Gynaecology Ultrasound,Edit Gynaecology Ultrasound,,,,
 f5b30368-ca26-4a69-8ac2-a00905ce70b9,,ANC Consultation,Consultation prénatale (CPN),ANC Consultation,"Encounter for capturing an antenatal care (CPN) consultation (forms Release 1 F16)",View ANC Consultation,Edit ANC Consultation,,,,
 79f5e229-1a46-471d-9c14-0092959a7650,,24-Hour Surveillance,Surveillance des 24 heures,24-Hour Surveillance,"Encounter for the postpartum monitoring of the mother and newborn(s), one per time point from 30 minutes to 24 hours (forms Release 1.1 F17)",View 24-Hour Surveillance,Edit 24-Hour Surveillance,,,,
+c9c4c2a3-2999-4685-ab89-d1267ef735ea,,Final Diagnosis,Diagnostic final,Final Diagnosis,Encounter for recording the final diagnosis once the lab and radiology results are available (#559),View Final Diagnosis,Edit Final Diagnosis,,,,
 67a71486-1a54-468f-ac3e-7091a9a79584,,Vitals,Signes vitaux,Vitals,For capturing vital signs,,,,,,
 39da3525-afe4-45ff-8977-c53b7b359158,,Order,Prescription,Order,Encounter for capturing orders,,,,,,
 dd528487-82a5-4082-9c72-ed246bd49591,,Consultation,Consultation,Consultation,Consultation encounter,,,,,,

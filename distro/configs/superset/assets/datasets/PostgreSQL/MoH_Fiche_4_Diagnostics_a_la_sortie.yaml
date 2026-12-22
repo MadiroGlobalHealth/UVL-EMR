@@ -4,7 +4,8 @@ description: "UVL-EMR \xB7 Minist\xE8re \xAB Fiche 4 \xBB (#909): diagnostics co
   s des consultations ambulatoires et des urgences, par code CIM-10, tranche d'\xE2\
   ge et sexe. Chaque diagnostic confirm\xE9 est compt\xE9 une fois (le diagnostic\
   \ principal n'est pas enregistr\xE9, donc le total peut d\xE9passer le nombre de\
-  \ consultations)."
+  \ consultations). Un diagnostic final saisi apr\xE8s les r\xE9sultats (#559) remplace\
+  \ le diagnostic confirm\xE9 de la consultation."
 default_endpoint: null
 offset: 0
 cache_timeout: null
@@ -37,12 +38,37 @@ sql: "-- Fiche 4 (MoH, #909): notification des diagnostics \xE0 la sortie (consu
   \ COALESCE(pt.birthdate, v.patient_birthdate))) AS m) a\n    WHERE e.encounter_type_uuid\
   \ = '0ff55309-1897-476b-a647-c7c180b102c8'\n      AND COALESCE(e.encounter_voided,\
   \ false) = false\n      AND e.location_uuid IS DISTINCT FROM '450be362-59a7-4ccd-964d-ebd930a8b30f'\n\
-  \      AND COALESCE(v.visit_voided, false) = false\n),\nx AS (\n    SELECT enc.mois,\
+  \      AND COALESCE(v.visit_voided, false) = false\n),\n\
+  fin AS (\n\
+  \    -- #559: the \xAB Final Diagnosis \xBB encounter replaces the confirmed diagnosis of the consultation it follows\n\
+  \    -- (the latest one before it in the same visit); rang 1 = the latest final diagnosis of that consultation\n\
+  \    SELECT f.final_id, f.consultation_id,\n\
+  \           ROW_NUMBER() OVER (PARTITION BY f.consultation_id ORDER BY f.dt DESC, f.final_id DESC) AS rang\n\
+  \    FROM (\n\
+  \        SELECT fe.encounter_id AS final_id, fe.encounter_datetime AS dt,\n\
+  \               (SELECT o.encounter_id FROM encounters o\n\
+  \                WHERE o.visit_uuid = fe.visit_uuid\n\
+  \                  AND o.encounter_type_uuid = '0ff55309-1897-476b-a647-c7c180b102c8'\n\
+  \                  AND COALESCE(o.encounter_voided, false) = false\n\
+  \                ORDER BY (o.encounter_datetime <= fe.encounter_datetime) DESC, o.encounter_datetime DESC, o.encounter_id DESC\n\
+  \                LIMIT 1) AS consultation_id\n\
+  \        FROM encounters fe\n\
+  \        WHERE fe.encounter_type_uuid = 'c9c4c2a3-2999-4685-ab89-d1267ef735ea'\n\
+  \          AND COALESCE(fe.encounter_voided, false) = false\n\
+  \          AND EXISTS (SELECT 1 FROM encounter_diagnoses fd\n\
+  \                      WHERE fd.encounter_id = fe.encounter_id\n\
+  \                        AND COALESCE(fd.voided, false) = false\n\
+  \                        AND UPPER(fd.certainty) = 'CONFIRMED')\n\
+  \    ) f\n\
+  \    WHERE f.consultation_id IS NOT NULL\n\
+  ),\n\
+  x AS (\n    SELECT enc.mois,\
   \ enc.service, enc.sexe, enc.b, enc.encounter_id,\n           COALESCE(NULLIF(TRIM(SUBSTRING(c.concept_mappings_source_codes\
   \ FROM 'ICD-10-WHO: ([^,]+)')), ''), 'Sans code CIM-10') AS code,\n           COALESCE(NULLIF(TRIM(REGEXP_REPLACE(c.name,\
   \ '^[A-Z][0-9]{2}(\\.[0-9A-Z]+)? ', '')), ''), ed.diagnosis_non_coded, 'Non renseign\xE9\
-  ') AS libelle\n    FROM enc\n    JOIN encounter_diagnoses ed ON ed.encounter_id\
-  \ = enc.encounter_id\n    LEFT JOIN concepts c ON c.concept_id = ed.diagnosis_coded\
+  ') AS libelle\n    FROM enc\n    LEFT JOIN fin ON fin.consultation_id = enc.encounter_id AND fin.rang = 1\n\
+  \    JOIN encounter_diagnoses ed ON ed.encounter_id\
+  \ = COALESCE(fin.final_id, enc.encounter_id)\n    LEFT JOIN concepts c ON c.concept_id = ed.diagnosis_coded\
   \ AND c.locale = 'en'\n    WHERE COALESCE(ed.voided, false) = false\n      AND UPPER(ed.certainty)\
   \ = 'CONFIRMED'\n)\nSELECT\n    x.mois AS \"MOIS\",\n    x.service AS \"SERVICE\"\
   ,\n    x.code AS \"CODE\",\n    x.libelle AS \"LIBELLE\",\n    COUNT(*) FILTER (WHERE\

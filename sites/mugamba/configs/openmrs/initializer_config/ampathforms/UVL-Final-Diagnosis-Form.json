@@ -1,0 +1,88 @@
+{
+  "uuid": "a83c0aa7-7989-45c9-94de-542ed8d2d62b",
+  "name": "UVL Final Diagnosis Form",
+  "description": "UVL final diagnosis, recorded by the clinician once the lab and radiology results are available, separate from the initial consultation (#559)",
+  "version": "1",
+  "published": true,
+  "retired": false,
+  "encounter": "Final Diagnosis",
+  "processor": "EncounterFormProcessor",
+  "referencedForms": [],
+  "encounterType": "c9c4c2a3-2999-4685-ab89-d1267ef735ea",
+  "pages": [
+    {
+      "label": "Final Diagnosis",
+      "sections": [
+        {
+          "label": "Final diagnosis after the results",
+          "isExpanded": "true",
+          "questions": [
+            {
+              "label": "Diagnosis date and time",
+              "type": "encounterDatetime",
+              "id": "encDatetime",
+              "required": true,
+              "datePickerFormat": "both",
+              "questionOptions": {
+                "rendering": "date"
+              },
+              "validators": [
+                {
+                  "type": "date",
+                  "allowFutureDates": "false"
+                },
+                {
+                  "type": "js_expression",
+                  "failsWhenExpression": "!isEmpty(myValue) && isBeforeVisitStart(myValue)",
+                  "message": "L'heure du diagnostic ne peut pas précéder le début de la visite / The diagnosis time cannot be earlier than the start of the visit"
+                }
+              ]
+            },
+            {
+              "label": "Final diagnosis",
+              "type": "diagnosis",
+              "id": "finalDiagnosis",
+              "required": {
+                "type": "conditionalRequired",
+                "referenceQuestionId": "finalDiagnosis",
+                "referenceQuestionAnswers": [
+                  "",
+                  null
+                ]
+              },
+              "validators": [
+                {
+                  "type": "js_expression",
+                  "failsWhenExpression": "isEmpty(finalDiagnosis) && isEmpty(myValue)",
+                  "message": "Champ obligatoire / Field is mandatory"
+                }
+              ],
+              "questionOptions": {
+                "rendering": "repeating",
+                "dataSource": "diagnoses",
+                "isSearchable": "true",
+                "diagnosis": {
+                  "isConfirmed": true,
+                  "rank": 1,
+                  "conceptClasses": [
+                    "8d4918b0-c2cc-11de-8d13-0010c6dffd0f"
+                  ]
+                }
+              }
+            },
+            {
+              "label": "Performed by",
+              "type": "encounterProvider",
+              "id": "encProvider",
+              "required": true,
+              "questionOptions": {
+                "isSearchable": "true",
+                "rendering": "ui-select-extended"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

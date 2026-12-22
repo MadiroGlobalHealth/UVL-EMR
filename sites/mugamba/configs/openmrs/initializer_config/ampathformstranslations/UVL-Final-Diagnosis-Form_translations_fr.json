@@ -1,0 +1,14 @@
+{
+  "uuid": "e90ac6f0-0b74-44a9-8c17-76b7d693e9d1",
+  "form": "UVL Final Diagnosis Form",
+  "form_name_translation": "Diagnostic final",
+  "description": "Fr Translations for 'UVL Final Diagnosis Form'",
+  "language": "fr",
+  "translations": {
+    "Diagnosis date and time": "Date et heure du diagnostic",
+    "Final Diagnosis": "Diagnostic final",
+    "Final diagnosis": "Diagnostic final",
+    "Final diagnosis after the results": "Diagnostic final après les résultats",
+    "Performed by": "Réalisé par"
+  }
+}
